@@ -288,6 +288,8 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     );
     const hudRoot = viewport.closest<HTMLElement>(".android-game") ?? root;
     const reserved = [
+      hudRoot.querySelector<HTMLElement>(".android-profile"),
+      hudRoot.querySelector<HTMLElement>(".android-values"),
       hudRoot.querySelector<HTMLElement>(".android-quest"),
       hudRoot.querySelector<HTMLElement>(".android-menu"),
       hudRoot.querySelector<HTMLElement>("#joystick"),
