@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "Până Vineri — Life Simulator",
+  "short_name": "Până Vineri",
+  "description": "Un joc cozy de educație financiară, gratuit, local și fără cont.",
+  "lang": "ro",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#fff7e9",
+  "theme_color": "#ef8d7e",
+  "categories": ["education", "games"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,3 +1,59 @@
-# Banometrie
+# Până Vineri — Life Simulator Financiar
 
-Repository public pentru jocul educațional „Până Vineri”.
+Un joc în limba română despre alegeri, buget și o mică afacere. Oraș pictat pentru ecrane de telefon, avatar personalizabil și progres salvat local, cu un cont opțional pentru sincronizare și fără bani reali.
+
+## Pornire
+
+```sh
+npm ci
+npm run dev
+```
+
+Pentru distribuția statică: `npm run build`. Directorul `dist` conține jocul web, cache-ul offline și `Joaca-Pana-Vineri.html`, un export independent. Versiunea web funcționează fără instalare; offline necesită încărcarea inițială și finalizarea cache-ului. Fișierul independent poate avea limitări de salvare în unele browsere.
+
+## Ritmul jocului
+
+Alegi o clasă între V și XII, un pseudonim, un avatar și un obiectiv. Întrebările au două niveluri de dificultate: gimnaziu și liceu.
+
+Săptămâna începe cu 300 lei fictivi: 200 lei pentru hrană, 20 lei rezervă și 80 lei disponibili. Școala, cumpărăturile și activitățile au explicații. Greșelile nu blochează învățarea. Urgența ghiozdanului apare vineri în aventurile noi; salvările vechi păstrează regulile episodului început.
+
+Cumpărăturile opționale au o previzualizare înainte de confirmare. Poți amâna o dorință până a doua zi virtuală, compara un coș de produse, răspunde mesajelor unui telefon fictiv și încerca un atelier cu materiale, preț, cerere și profit.
+
+Fiecare vineri virtuală se încheie cu un raport păstrat în arhivă. Comparația unei cumpărături arată diferența directă de cost, fără să rescrie aventura și fără să pretindă că simulează toate consecințele viitoare.
+
+## Banca virtuală
+
+Depozitul separă suma depusă de portofel. Minimum 10 lei, termen de două zile virtuale și dobândă fictivă de 1% pe întregul termen, rotunjită în jos la un ban. Retragerea înainte de scadență returnează principalul fără dobândă. Aceste reguli nu sunt o ofertă bancară reală.
+
+## Cont și sincronizare
+
+Jocul poate fi folosit în continuare fără cont. Autentificarea opțională folosește Supabase și sincronizează numai salvarea jocului. Dacă există simultan progres local și cloud, jucătorul alege explicit varianta continuată; aplicația nu suprascrie automat una dintre ele. Scrierile folosesc revizii și se opresc la conflict, iar jocul local continuă când conexiunea lipsește. Evaluările educaționale nu sunt încărcate separat în cloud.
+
+Cheia din client este cheia publică publicabilă, iar accesul la salvări este limitat prin autentificare și politici pe rânduri. Pentru publicarea autentificării prin e-mail mai trebuie configurate în proiectul Supabase serviciul SMTP de producție și adresele de redirecționare autorizate pentru site și aplicația Android. Până la acea configurare, livrarea mesajelor de confirmare sau recuperare nu trebuie considerată verificată în producție.
+
+## Comenzi și accesibilitate
+
+Atinge aleile ori folosește joystickul, săgețile sau WASD. Selectează o clădire pentru a merge la ea; harta din meniu permite acces direct. Enter/E interacționează cu clădirea apropiată. Tab navighează controalele, Escape închide dialogul. Setările includ reducerea mișcării și sunete opționale.
+
+## Verificare
+
+```sh
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
+
+Testele de browser acoperă episodul, două săptămâni cu rapoarte, cumpărături, amânare, activități, salvare și ecrane de telefon. Rezultatele rularii curente sunt consemnate separat; comenzile de mai sus nu constituie dovada că toate verificările au trecut.
+
+## Distribuție
+
+Repository țintă: `nmt65/banometrie`. Workflow-ul Pages construiește și publică `dist` după teste. Configurația folosește căi relative pentru `/banometrie/`. Vezi `docs/GITHUB-PAGES.md` pentru configurare și `docs/ANDROID.md` pentru proiectul nativ opțional. Nu este furnizat un APK verificat.
+
+## Limite
+
+Un singur oraș și sezon; următoarele săptămâni reutilizează locațiile și întrebările. Personajele secundare din fundal sunt parte din ilustrație. Evaluările sunt separate de XP și nu reprezintă un studiu de impact. Nu există multiplayer, tranzacții reale sau notificări obligatorii. Ștergerea datelor browserului șterge salvarea locală; ștergerea contului cloud este o operație separată și confirmată explicit.
+
+## Voci și acces fără cont
+
+Butonul „Joacă fără cont” începe aventura locală. Sunt disponibile 12 înregistrări Gemini în română: șase avatare și șase personaje din locații, cu transcript și redare la cerere. Raportul și atelierul au replici text suplimentare; vocile lor nu au fost încă generate. Vezi `docs/VOICES.md`. Configurarea Resend/Supabase este amânată; modul local este independent de aceasta.

@@ -1,0 +1,141 @@
+.painted-avatar {
+  --avatar-col: 0;
+  --avatar-row: 0;
+  --avatar-shift-x: 0%;
+  --avatar-shirt: #9b7bd4;
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: visible;
+  isolation: isolate;
+  vertical-align: bottom;
+  opacity: 1;
+}
+
+.painted-avatar__canvas,
+.painted-avatar__base,
+.painted-avatar__colour,
+.painted-avatar__accessory,
+.painted-avatar__world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.painted-avatar__canvas {
+  transform-origin: 50% 0;
+}
+
+.painted-avatar__base {
+  background-image: url('/painted/avatars.png');
+  background-repeat: no-repeat;
+  background-size: 300% 200%;
+  background-position:
+    calc(var(--avatar-col) * 50%)
+    calc(var(--avatar-row) * 100%);
+  transform: translateX(var(--avatar-shift-x));
+  opacity: 1;
+}
+
+.painted-avatar__colour,
+.painted-avatar__accessory {
+  pointer-events: none;
+  overflow: visible;
+}
+
+.painted-avatar__colour rect {
+  /* `color` keeps the source luminance: folds, highlights and painted texture
+     remain visible while hue/saturation come from the exact chosen swatch. */
+  mix-blend-mode: color;
+  opacity: .96;
+}
+
+.painted-avatar__world {
+  display: none;
+}
+
+.painted-avatar__world-colour {
+  mix-blend-mode: color;
+  opacity: .96;
+}
+
+.painted-avatar__accessory-stroke {
+  fill: rgba(255, 249, 235, .3);
+  stroke: #4b3540;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.painted-avatar__headphones rect {
+  fill: #f5e9dc;
+  stroke: #65546d;
+  stroke-width: 3;
+}
+
+.painted-avatar__accessory-band {
+  fill: none;
+  stroke: #f5e9dc;
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 1px rgba(70, 46, 54, .2));
+}
+
+.painted-avatar__accessory-detail {
+  fill: #f5b63e;
+  stroke: #fff4dc;
+  stroke-width: 1.5;
+}
+
+.painted-avatar--portrait {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.painted-avatar--portrait .painted-avatar__canvas {
+  inset: auto;
+  top: 0;
+  left: 50%;
+  width: 200%;
+  height: 300%;
+  transform: translateX(-50%);
+}
+
+.painted-stage .painted-hero {
+  width: 16.5%;
+  transform: translate(-50%, -100%) scale(var(--world-depth-scale, .9));
+  transform-origin: 50% 100%;
+}
+
+.painted-hero > .painted-avatar {
+  aspect-ratio: var(--avatar-world-aspect);
+  overflow: hidden;
+}
+
+.painted-hero .painted-avatar__canvas {
+  display: none;
+}
+
+.painted-hero .painted-avatar__world {
+  display: block;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .painted-avatar.is-walking .painted-avatar__canvas {
+    animation: painted-avatar-step .34s ease-in-out infinite alternate;
+  }
+
+  @keyframes painted-avatar-step {
+    from { transform: translateY(0) rotate(-.7deg); }
+    to { transform: translateY(-1.8%) rotate(.7deg); }
+  }
+
+}
+
+.painted-hero[data-facing="left"] .painted-avatar__world {
+  transform: scaleX(-1);
+}

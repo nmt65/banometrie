@@ -1,0 +1,9 @@
+const wrap=(body:string)=>`<svg class="game-icon" viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
+export const gameIcons={
+ coin:wrap('<path d="M7 17v17c0 8 34 8 34 0V17" fill="#efa615" stroke="#b97710" stroke-width="2"/><path d="M7 24c0 8 34 8 34 0M7 30c0 8 34 8 34 0" fill="none" stroke="#ffe392" stroke-width="2"/><ellipse cx="24" cy="17" rx="17" ry="9" fill="#ffd04c" stroke="#b97710" stroke-width="2"/><ellipse cx="24" cy="16" rx="12" ry="5.5" fill="none" stroke="#fff0ad" stroke-width="2"/><path d="M28 13h-6c-4 0-4 3 0 3h4c4 0 4 3 0 3h-6m4-8v10" fill="none" stroke="#c88513" stroke-width="2"/>'),
+ calendar:wrap('<rect x="7" y="10" width="34" height="32" rx="5" fill="#fff5df" stroke="#75402b" stroke-width="3"/><path d="M7 19h34M16 5v10M32 5v10" stroke="#75402b" stroke-width="3" stroke-linecap="round"/><path d="M15 26h4m9 0h4m-17 8h4m9 0h4" stroke="#a15b3d" stroke-width="4" stroke-linecap="round"/>'),
+ school:wrap('<path d="M4 16 24 7l20 9-20 9Z" fill="#9c76b7" stroke="#684782" stroke-width="2"/><path d="M12 22v12q12 8 24 0V22l-12 6Z" fill="#aa89bd" stroke="#684782" stroke-width="2"/><path d="M43 17v16" stroke="#684782" stroke-width="3"/>'),
+ pin:wrap('<path d="M24 44S9 27 9 18a15 15 0 1 1 30 0c0 9-15 26-15 26Z" fill="#75402b"/><circle cx="24" cy="18" r="6" fill="#fff5df"/>'),
+ bag:wrap('<path d="M17 12V9a7 7 0 0 1 14 0v3" fill="none" stroke="#703e2d" stroke-width="3"/><rect x="9" y="10" width="30" height="34" rx="9" fill="#df8063" stroke="#703e2d" stroke-width="2"/><path d="M10 22q14 7 28 0M17 12v21M31 12v21" fill="none" stroke="#ffc0a3" stroke-width="3"/><rect x="16" y="28" width="16" height="11" rx="3" fill="#ee9b78" stroke="#703e2d" stroke-width="1.5"/><path d="M24 29v5" stroke="#fff3c9" stroke-width="3"/>'),
+ hand:wrap('<path d="m12 27-5-5c-4-3-7 2-4 5l12 14c3 3 12 4 16 0l12-18c3-4-2-7-5-3l-6 8 9-17c2-4-3-6-5-3L25 24l7-19c1-4-4-5-6-1l-8 20 3-17c1-5-5-5-6-1l-3 21Z" fill="#fff6df" stroke="#bc6654" stroke-width="1.3"/>'),
+};

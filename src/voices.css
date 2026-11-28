@@ -1,0 +1,23 @@
+.voice-prompt {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #dec8a6;
+  border-radius: 14px;
+  background: #fff8e8e8;
+  color: #502b2a;
+}
+
+.voice-prompt .voice-button {
+  width: max-content;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.voice-transcript {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
