@@ -77,6 +77,60 @@ describe("vertical slice: prima zi", () => {
     expect(state.schoolGrades).toEqual([{ day: 1, grade: 6 }]);
   });
 
+  it("păstrează materia permisă împreună cu nota școlară", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, {
+      type: "school",
+      grade: 9,
+      subject: "Matematică",
+    });
+
+    expect(state.schoolGrades).toEqual([
+      { day: 1, grade: 9, subject: "Matematică" },
+    ]);
+    expect(validateSave(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
+  it.each([
+    { grade: 9, subject: "Biologie" },
+    { grade: 9, subject: "" },
+    { grade: 9, subject: 42 },
+    { subject: "Istorie" },
+  ] as any[])(
+    "respinge materia invalidă sau materia fără notă fără mutație: %j",
+    (schoolAction) => {
+      const state = act(createGame(profile), { type: "start" });
+      const result = applyAction(state, { type: "school", ...schoolAction });
+
+      expect(result.ok).toBe(false);
+      expect(result.state).toBe(state);
+      expect(state).toMatchObject({ balance: 30_000, schoolDays: [] });
+      expect(state.schoolGrades).toEqual([]);
+    },
+  );
+
+  it("nu permite unei finalizări duplicate să rescrie nota sau materia", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, {
+      type: "school",
+      grade: 6,
+      subject: "Geografie",
+    });
+
+    const repeated = applyAction(state, {
+      type: "school",
+      grade: 10,
+      subject: "Istorie",
+    });
+
+    expect(repeated.ok).toBe(false);
+    expect(repeated.state).toBe(state);
+    expect(state.balance).toBe(30_300);
+    expect(state.schoolGrades).toEqual([
+      { day: 1, grade: 6, subject: "Geografie" },
+    ]);
+  });
+
   it("include bonusul părinților în venitul raportului săptămânal", () => {
     let state = act(createGame(profile), { type: "start" });
     state = act(state, { type: "school", grade: 10 });
@@ -591,6 +645,28 @@ describe("restaurarea salvării", () => {
     expect(validateSave(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
+  it("păstrează notele vechi fără materie fără să inventeze una", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "school", grade: 7 });
+    const saved: any = JSON.parse(JSON.stringify(state));
+
+    const restored = validateSave(saved);
+
+    expect(restored?.schoolGrades).toEqual([{ day: 1, grade: 7 }]);
+    expect(restored?.schoolGrades[0]).not.toHaveProperty("subject");
+  });
+
+  it.each(["Biologie", " matematică ", 123, null])(
+    "respinge materia coruptă din salvare: %j",
+    (subject) => {
+      let state: any = act(createGame(profile), { type: "start" });
+      state = act(state, { type: "school", grade: 7 });
+      state.schoolGrades[0].subject = subject;
+
+      expect(validateSave(state)).toBeNull();
+    },
+  );
+
   it.each([
     [
       "bonus lipsă",
@@ -711,5 +787,179 @@ describe("intrări la interfața motorului", () => {
     const result = applyAction(state, action as any);
     expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
+  });
+});
+
+describe("telefon personal, transport și cumpărături online", () => {
+  it("pornește acasă și înregistrează atomic o cursă fictivă", () => {
+    let state = act(createGame(profile), { type: "start" });
+    expect(state.currentPlace).toBe("home");
+
+    state = act(state, { type: "ride", to: "school", provider: "bolt" });
+
+    expect(state).toMatchObject({ balance: 29_400, currentPlace: "school" });
+    expect(state.rides).toEqual([
+      {
+        id: "ride:1:1",
+        day: 1,
+        from: "home",
+        to: "school",
+        provider: "bolt",
+        price: 600,
+      },
+    ]);
+    expect(state.history.at(-1)).toEqual({
+      day: 1,
+      label: "Transport fictiv · Bolt · Acasă → Școală",
+      amount: -600,
+      kind: "transport",
+    });
+    expect(state.decisions.at(-1)).toMatchObject({
+      kind: "transport",
+      choice: "bolt:home:school",
+      amount: 600,
+    });
+  });
+
+  it("respinge o cursă care ar folosi banii protejați fără mutație", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "reserve", amount: 7_500 });
+    const before = JSON.stringify(state);
+
+    const result = applyAction(state, {
+      type: "ride",
+      to: "school",
+      provider: "bolt",
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.state).toBe(state);
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it.each([
+    { type: "ride", to: "__proto__", provider: "bolt" },
+    { type: "ride", to: "school", provider: "taxi" },
+    { type: "arrivePlace", place: "constructor" },
+    { type: "onlineBuy", product: "gift-card" },
+  ])("respinge datele de mobilitate necunoscute fără mutație: %j", (action) => {
+    const state = act(createGame(profile), { type: "start" });
+    const result = applyAction(state, action as any);
+    expect(result.ok).toBe(false);
+    expect(result.state).toBe(state);
+    expect(state).toMatchObject({ balance: 30_000, currentPlace: "home" });
+  });
+
+  it("permite sosirea manuală fără cost și revine acasă în ziua următoare", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "arrivePlace", place: "bank" });
+    expect(state).toMatchObject({ currentPlace: "bank", balance: 30_000 });
+    expect(state.rides).toEqual([]);
+
+    state = completeRequiredDay(state);
+    expect(state).toMatchObject({ day: 2, currentPlace: "home" });
+  });
+
+  it("cumpără explicit un produs online o singură dată", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "onlineBuy", product: "ebook" });
+
+    expect(state.balance).toBe(28_800);
+    expect(state.onlineOrders).toEqual([
+      {
+        id: "online:ebook:1:1",
+        day: 1,
+        week: 1,
+        product: "ebook",
+        price: 1_200,
+      },
+    ]);
+    const repeated = applyAction(state, {
+      type: "onlineBuy",
+      product: "ebook",
+    });
+    expect(repeated.ok).toBe(false);
+    expect(repeated.state).toBe(state);
+    expect(state.balance).toBe(28_800);
+  });
+
+  it("resetează limita săptămânală, dar nu limita produselor unice", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "onlineBuy", product: "mobile-data" });
+    expect(
+      applyAction(state, { type: "onlineBuy", product: "mobile-data" }).ok,
+    ).toBe(false);
+    state = finishStory(state);
+    state = act(state, { type: "freePlay" });
+    expect(state).toMatchObject({ week: 2, currentPlace: "home" });
+    state = act(state, { type: "onlineBuy", product: "mobile-data" });
+    expect(state.onlineOrders.map((order) => order.week)).toEqual([1, 2]);
+  });
+
+  it("include transportul și comenzile online în cheltuielile raportului", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "ride", to: "school", provider: "bolt" });
+    state = act(state, { type: "onlineBuy", product: "ebook" });
+    state = finishStory(state);
+
+    expect(state.reports[0].spending).toBe(21_800);
+  });
+
+  it("normalizează o salvare veche fără câmpurile de mobilitate", () => {
+    const oldSave: any = act(createGame(profile), { type: "start" });
+    delete oldSave.currentPlace;
+    delete oldSave.rides;
+    delete oldSave.onlineOrders;
+
+    expect(validateSave(oldSave)).toMatchObject({
+      currentPlace: "home",
+      rides: [],
+      onlineOrders: [],
+    });
+  });
+
+  it("normalizează mobilitatea fără să rescrie raportul unei salvări vechi", () => {
+    let oldSave: any = act(createGame(profile), { type: "start" });
+    oldSave = finishStory(oldSave);
+    const reportBefore = JSON.stringify(oldSave.reports);
+    delete oldSave.currentPlace;
+    delete oldSave.rides;
+    delete oldSave.onlineOrders;
+
+    const restored = validateSave(oldSave);
+
+    expect(restored).not.toBeNull();
+    expect(JSON.stringify(restored?.reports)).toBe(reportBefore);
+    expect(restored).toMatchObject({
+      currentPlace: "home",
+      rides: [],
+      onlineOrders: [],
+    });
+  });
+
+  it("resetează explicit locul la intrarea în modul liber", () => {
+    let state = act(createGame(profile), { type: "start" });
+    for (let day = 1; day <= 4; day += 1) state = completeRequiredDay(state);
+    state = act(state, { type: "arrivePlace", place: "cinema" });
+    state = completeRequiredDay(state);
+    expect(state).toMatchObject({ finished: true, currentPlace: "cinema" });
+
+    state = act(state, { type: "freePlay" });
+    expect(state).toMatchObject({ day: 6, currentPlace: "home" });
+  });
+
+  it.each([
+    ["preț cursă", (s: any) => (s.rides[0].price += 1)],
+    ["destinație cursă", (s: any) => (s.rides[0].to = "cinema")],
+    ["preț comandă", (s: any) => (s.onlineOrders[0].price += 1)],
+    ["chitanță transport", (s: any) => (s.history[1].label = "Cursă falsă")],
+    ["decizie online", (s: any) => (s.decisions[1].amount = 0)],
+  ])("respinge salvarea cu %s falsificat", (_label, corrupt) => {
+    let state: any = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "ride", to: "school", provider: "bolt" });
+    state = act(state, { type: "onlineBuy", product: "ebook" });
+    corrupt(state);
+
+    expect(validateSave(state)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 .school-grade-feedback,.parent-grade-note { margin:16px 0; padding:15px 18px; border:1px solid #b7c99a; border-radius:16px; background:#edf5df; color:#31513b; }
 .school-grade-feedback>strong { font-size:20px; }
+.school-grade-feedback>small { display:block; margin-top:4px; font-size:13px; }
 .school-grade-feedback>p { margin:7px 0 0; font-size:14px; line-height:1.5; color:#3e5a42; }
 .parent-grade-note { font-size:15px; line-height:1.5; }
 .school-grade-book { margin:22px 0; }
@@ -14,11 +15,14 @@
 .catalog-summary strong { display:block; margin-top:7px; font-size:24px; color:#36563e; }
 .catalog-week { margin:22px 0; }
 .catalog-week h3 { font-size:20px; }
-.catalog-week table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:15px; background:#fffaf0; }
-.catalog-week th,.catalog-week td { padding:12px 10px; text-align:left; border-bottom:1px solid #e5d5b8; overflow-wrap:anywhere; }
-.catalog-week th { background:#efdfbd; font-size:12px; color:#634b35; }
-.catalog-week th:first-child { width:35%; }
-.catalog-week th:nth-child(2) { width:25%; }
+.catalog-week table,.catalog-subjects table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:15px; background:#fffaf0; }
+.catalog-week th,.catalog-week td,.catalog-subjects th,.catalog-subjects td { padding:12px 10px; text-align:left; border-bottom:1px solid #e5d5b8; overflow-wrap:anywhere; }
+.catalog-week th,.catalog-subjects th { background:#efdfbd; font-size:12px; color:#634b35; }
+.catalog-week th:first-child { width:23%; }
+.catalog-week th:nth-child(2) { width:37%; }
+.catalog-week th:nth-child(3) { width:16%; }
+.catalog-subjects { margin:24px 0; }
+.catalog-subjects th:first-child { width:60%; }
 .catalog-week td small { display:block; margin-top:4px; color:#725d4b; font-size:12px; }
 .catalog-grade { display:inline-block; padding:7px 10px; border-radius:10px; background:#f5e6c7; white-space:nowrap; }
 .catalog-grade.is-good { background:#e0efd1; color:#31513b; }

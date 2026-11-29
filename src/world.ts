@@ -1,11 +1,22 @@
+import "./ride-world.css";
+import type {PlaceId, RideProvider} from "./transport";
+export type {PlaceId, RideProvider} from "./transport";
+
 export type Point = { x: number; y: number };
-type PlaceId = "school" | "home" | "market" | "clothes" | "bank" | "cinema";
 
 export type WorldOptions = {
   onEnter: (place: string) => void;
+  onRequestRide?: (place: string) => void;
   onMove?: () => void;
   reducedMotion: boolean;
   heroUrl?: string;
+  initialPlace?: PlaceId;
+};
+
+export type WorldController = (() => void) & {
+  rideTo: (place: PlaceId, provider: RideProvider, onArrive: () => void) => void;
+  canEnter: (place: PlaceId) => boolean;
+  setPlace: (place: PlaceId) => void;
 };
 
 // The path is deliberately narrower than the painted street. This keeps the
@@ -13,11 +24,12 @@ export type WorldOptions = {
 // fountain beds and building forecourts.
 const INTERACT_RADIUS = 22;
 const MOVE_SPEED_PX = 90;
-const AUTO_TRAVEL_SPEED_PX = 100;
+const RIDE_SPEED_PX = 180;
 const WALK_FRAME_MS = 125;
 const WALK_FRAME_WIDTH = 418;
 const WALK_FRAME_HEIGHT = 627;
 const WALK_FRAME_COUNT = 6;
+const BOARDING_DURATION_MS = 650;
 
 // Navigation coordinates are measured in the original 1672 x 941 painting.
 // Converting them here (rather than estimating percentages in several files)
@@ -78,6 +90,7 @@ const placeNames: Record<PlaceId, string> = {
 // Rendering the surrounding UI replaces and remounts the world frequently.
 // Keep the player's normalized position independent of those DOM lifetimes.
 let persistedPosition: Point = { x: 50, y: 68 };
+let hasPersistedPosition = false;
 
 const nodes: Record<string, Point> = {
   spawn: sourcePoint(818, 941),
@@ -126,6 +139,11 @@ const nodes: Record<string, Point> = {
   bank: places.bank,
   cinema: places.cinema,
 };
+
+// The driver's last road position outlives the frequently remounted world.
+// On the first visit the car is already parked on the western road branch.
+let persistedCarPosition: Point = {...nodes.homeFork};
+let persistedCarProvider: RideProvider = "bolt";
 
 const edges: Array<[string, string]> = [
   ["spawn", "southFar"],
@@ -178,9 +196,31 @@ const edges: Array<[string, string]> = [
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value));
 
-export function automaticTravelDuration(routeLengthPixels: number, reducedMotion: boolean) {
+export function rideTravelDuration(routeLengthPixels: number, reducedMotion: boolean) {
   if (reducedMotion || routeLengthPixels <= 0) return 0;
-  return clamp(routeLengthPixels / AUTO_TRAVEL_SPEED_PX * 1000, 900, 12000);
+  return clamp(routeLengthPixels / RIDE_SPEED_PX * 1000, 2000, 10000);
+}
+
+export function ridePhaseDurations(pickupPixels: number, drivingPixels: number, reducedMotion: boolean) {
+  if (reducedMotion) return {pickup: 0, boarding: 0, driving: 0};
+  const totalPixels = Math.max(0, pickupPixels) + Math.max(0, drivingPixels);
+  if (!totalPixels) return {pickup: 0, boarding: BOARDING_DURATION_MS, driving: 0};
+  const movingBudget = clamp(totalPixels / RIDE_SPEED_PX * 1000, 1600, 9500);
+  const pickup = Math.max(0, pickupPixels) / totalPixels * movingBudget;
+  return {
+    pickup: Math.round(pickup),
+    boarding: BOARDING_DURATION_MS,
+    driving: Math.round(movingBudget - pickup),
+  };
+}
+
+export function rideSpriteForDelta(delta: Point) {
+  const towardViewer = delta.y >= 0;
+  const towardRight = delta.x >= 0;
+  return {
+    column: towardRight ? 0 : 1,
+    row: towardViewer ? 0 : 1,
+  };
 }
 
 function projectionOnSegment(point: Point, a: Point, b: Point): Point {
@@ -371,7 +411,7 @@ export function routeBetween(start: Point, target: Point): Point[] {
   return route.filter((point, index) => !index || distance(point, route[index - 1]) > 0.1);
 }
 
-export function mountWorld(root: HTMLElement, options: WorldOptions): () => void {
+export function mountWorld(root: HTMLElement, options: WorldOptions): WorldController {
   const viewport = root.matches(".painted-world")
     ? root
     : root.querySelector<HTMLElement>(".painted-world");
@@ -391,6 +431,16 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   const buildingEntries = [...root.querySelectorAll<HTMLButtonElement>(".building-entry[data-place]")];
   const background = stage.querySelector<HTMLImageElement>(".world-image");
   const walkCycle = hero.querySelector<SVGSVGElement>(".painted-avatar__world");
+  const car = document.createElement("div");
+  car.className = "ride-car";
+  car.setAttribute("aria-hidden", "true");
+  car.dataset.active = "true";
+  car.dataset.phase = "parked";
+  car.dataset.provider = persistedCarProvider;
+  stage.append(car);
+  hero.style.visibility = "";
+  hero.classList.remove("is-boarding-ride");
+  root.classList.remove("is-ride-active", "is-ride-boarding");
 
   if (hero instanceof HTMLImageElement && options.heroUrl) {
     hero.src = options.heroUrl;
@@ -398,6 +448,10 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   }
   if (background) background.draggable = false;
 
+  if (!hasPersistedPosition && options.initialPlace) {
+    persistedPosition = {...places[options.initialPlace]};
+    hasPersistedPosition = true;
+  }
   let position = preserveRoadCorridorPosition(persistedPosition);
   let animationFrame = 0;
   let continuousFrame = 0;
@@ -409,6 +463,8 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   let stageSize = { width: 0, height: 0 };
   const keys = new Set<string>();
   let walkFrame = -1;
+  let riding = false;
+  let cameraFocus: Point | null = null;
 
   const renderDistance = (a: Point, b: Point) => Math.hypot(
     (a.x - b.x) * stageSize.width / 100,
@@ -471,13 +527,14 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     const viewportRect = viewport.getBoundingClientRect();
     const canPanX = stageSize.width > viewportRect.width + 0.5;
     const canPanY = stageSize.height > viewportRect.height + 0.5;
+    const focus = cameraFocus ?? position;
     const offsetX = canPanX
-      ? clamp(viewportRect.width * 0.5 - stageSize.width * position.x / 100, viewportRect.width - stageSize.width, 0)
+      ? clamp(viewportRect.width * 0.5 - stageSize.width * focus.x / 100, viewportRect.width - stageSize.width, 0)
       : 0;
     // On short laptop/phone landscapes the character's feet sit lower than
     // centre, leaving useful headroom for the destination ahead.
     const offsetY = canPanY
-      ? clamp(viewportRect.height * 0.7 - stageSize.height * position.y / 100, viewportRect.height - stageSize.height, 0)
+      ? clamp(viewportRect.height * 0.7 - stageSize.height * focus.y / 100, viewportRect.height - stageSize.height, 0)
       : 0;
     stage.style.transform = `translate3d(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px, 0)`;
     stage.style.setProperty("--camera-x", `${offsetX.toFixed(2)}px`);
@@ -490,6 +547,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     if (Math.abs(horizontal) > 0.025) hero.dataset.facing = horizontal < 0 ? "left" : "right";
     position = { x: clamp(next.x), y: clamp(next.y) };
     persistedPosition = { ...position };
+    hasPersistedPosition = true;
     const x = `${position.x.toFixed(3)}%`;
     const y = `${position.y.toFixed(3)}%`;
     hero.style.left = x;
@@ -504,6 +562,16 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     updateNearby();
   };
 
+  const placeCar = (point: Point, delta: Point = {x: 1, y: 1}) => {
+    const sprite = rideSpriteForDelta(delta);
+    persistedCarPosition = {x: clamp(point.x), y: clamp(point.y)};
+    car.style.left = `${persistedCarPosition.x.toFixed(3)}%`;
+    car.style.top = `${persistedCarPosition.y.toFixed(3)}%`;
+    car.style.setProperty("--ride-car-column", String(sprite.column));
+    car.style.setProperty("--ride-car-row", String(sprite.row));
+    car.style.setProperty("--ride-car-depth", clamp(0.7 + persistedCarPosition.y * 0.004, 0.78, 1.08).toFixed(3));
+  };
+
   const nearestPlace = () => {
     let best: { id: PlaceId; distance: number } | null = null;
     for (const [id, door] of Object.entries(places) as Array<[PlaceId, Point]>) {
@@ -516,7 +584,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   function updateNearby() {
     if (!interact) return;
     const nearby = nearestPlace();
-    const available = Boolean(nearby && nearby.distance <= INTERACT_RADIUS);
+    const available = Boolean(!riding && nearby && nearby.distance <= INTERACT_RADIUS);
     interact.disabled = !available;
     interact.classList.toggle("is-available", available);
     if (available && nearby) {
@@ -542,63 +610,6 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     setWalkFrame(0);
   };
 
-  const animateRoute = (route: Point[], duration: number, finished?: () => void) => {
-    stopRoute();
-    notifyMovement();
-    const segments = route.slice(1).map((point, index) => renderDistance(route[index], point));
-    const total = segments.reduce((sum, length) => sum + length, 0);
-    if (!total || duration <= 0) {
-      setPosition(route.at(-1) ?? position);
-      movementNotified = false;
-      finished?.();
-      return;
-    }
-
-    hero.classList.add("is-walking");
-    const started = performance.now();
-    const frame = (now: number) => {
-      setWalkFrame(Math.floor((now - started) / WALK_FRAME_MS));
-      const travelled = total * clamp((now - started) / duration, 0, 1);
-      let accumulated = 0;
-      for (let index = 0; index < segments.length; index += 1) {
-        const segment = segments[index];
-        if (travelled <= accumulated + segment || index === segments.length - 1) {
-          const progress = segment ? clamp((travelled - accumulated) / segment, 0, 1) : 1;
-          const from = route[index];
-          const to = route[index + 1];
-          setPosition({ x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress });
-          break;
-        }
-        accumulated += segment;
-      }
-      if (now - started < duration) {
-        animationFrame = requestAnimationFrame(frame);
-      } else {
-        animationFrame = 0;
-        hero.classList.remove("is-walking");
-        setWalkFrame(0);
-        movementNotified = false;
-        finished?.();
-      }
-    };
-    animationFrame = requestAnimationFrame(frame);
-  };
-
-  const walkTo = (target: Point, duration?: number, finished?: () => void) => {
-    releaseControls();
-    const constrained = constrainedPoint(target);
-    const route = routeBetween(position, constrained);
-    const routeLength = route.slice(1).reduce((sum, point, index) => sum + renderDistance(route[index], point), 0);
-    const travelTime = duration ?? automaticTravelDuration(routeLength, options.reducedMotion);
-    animateRoute(route, travelTime, finished);
-  };
-
-  const enterPlace = (place: PlaceId) => {
-    walkTo(places[place], undefined, () => {
-      enterTimer = window.setTimeout(() => options.onEnter(place), 0);
-    });
-  };
-
   const fitStage = () => {
     const rect = viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -622,34 +633,25 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   hero.dataset.facing = "right";
   setWalkFrame(0);
   setPosition(position);
+  placeCar(persistedCarPosition);
 
-  stage.addEventListener("click", (event) => {
-    const element = event.target as Element;
-    if (element.closest("button, input, select, textarea, a, [data-place], #joystick, #interact-nearby")) return;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    walkTo({
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
-    });
-  }, { signal });
-
-  for (const target of [...hotspots, ...buildingEntries]) {
+  for (const target of buildingEntries) {
     target.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       const place = target.dataset.place as PlaceId;
-      if (place in places) enterPlace(place);
+      if (!riding && place in places) options.onRequestRide?.(place);
     }, { signal });
   }
   updateHotspotPlacement();
 
   interact?.addEventListener("click", () => {
     const nearby = nearestPlace();
-    if (nearby && nearby.distance <= INTERACT_RADIUS) enterPlace(nearby.id);
+    if (!riding && nearby && nearby.distance <= INTERACT_RADIUS) options.onEnter(nearby.id);
   }, { signal });
 
   const keyboardEligible = () => {
+    if (riding) return false;
     if (document.querySelector('[role="dialog"], .modal-backdrop')) return false;
     if (root.closest("[inert]") || viewport.closest("[inert]")) return false;
     const active = document.activeElement;
@@ -692,7 +694,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   };
 
   const startContinuous = () => {
-    if (continuousFrame) return;
+    if (riding || continuousFrame) return;
     stopRoute();
     continuousLast = 0;
     continuousFrame = requestAnimationFrame(continuousStep);
@@ -720,6 +722,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
       knob.style.transform = "translate(0px, 0px)";
     };
     joystick.addEventListener("pointerdown", (event) => {
+      if (riding) return;
       joystickPointer = event.pointerId;
       joystick.setPointerCapture(event.pointerId);
       updateJoystick(event);
@@ -741,7 +744,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
       const nearby = nearestPlace();
       if (nearby && nearby.distance <= INTERACT_RADIUS) {
         event.preventDefault();
-        enterPlace(nearby.id);
+        options.onEnter(nearby.id);
       }
       return;
     }
@@ -773,7 +776,134 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     if (document.hidden) releaseControls();
   }, { signal });
 
-  return () => {
+  const finishRide = (place: PlaceId, onArrive?: () => void) => {
+    placeCar(places[place]);
+    setPosition(places[place]);
+    riding = false;
+    car.dataset.phase = "parked";
+    hero.style.visibility = "";
+    hero.classList.remove("is-boarding-ride");
+    cameraFocus = null;
+    root.classList.remove("is-ride-active");
+    root.classList.remove("is-ride-boarding");
+    movementNotified = false;
+    updateCamera();
+    updateNearby();
+    onArrive?.();
+  };
+
+  const rideTo = (place: PlaceId, provider: RideProvider, onArrive: () => void) => {
+    if (riding || !(place in places)) return;
+    releaseControls();
+    stopRoute();
+    riding = true;
+    notifyMovement();
+    root.classList.add("is-ride-active");
+    car.dataset.phase = "pickup";
+    car.dataset.provider = provider;
+    persistedCarProvider = provider;
+
+    const passengerPosition = {...position};
+    const pickupRoute = routeBetween(persistedCarPosition, passengerPosition);
+    const drivingRoute = routeBetween(passengerPosition, places[place]);
+    const routeMetrics = (route: Point[]) => {
+      const segments = route.slice(1).map((point, index) => renderDistance(route[index], point));
+      return {segments, total: segments.reduce((sum, length) => sum + length, 0)};
+    };
+    const pickupMetrics = routeMetrics(pickupRoute);
+    const drivingMetrics = routeMetrics(drivingRoute);
+    const durations = ridePhaseDurations(pickupMetrics.total, drivingMetrics.total, options.reducedMotion);
+
+    const animateRoute = (
+      route: Point[],
+      metrics: {segments: number[]; total: number},
+      duration: number,
+      movePassenger: boolean,
+      done: () => void,
+    ) => {
+      const finalPoint = route.at(-1) ?? persistedCarPosition;
+      if (!metrics.total || duration <= 0) {
+        const previous = route.at(-2) ?? finalPoint;
+        const delta = {x: finalPoint.x - previous.x, y: finalPoint.y - previous.y};
+        placeCar(finalPoint, delta);
+        if (movePassenger) setPosition(finalPoint);
+        done();
+        return;
+      }
+
+      const started = performance.now();
+      const frame = (now: number) => {
+        const travelled = metrics.total * clamp((now - started) / duration, 0, 1);
+        let accumulated = 0;
+        for (let index = 0; index < metrics.segments.length; index += 1) {
+          const segment = metrics.segments[index];
+          if (travelled <= accumulated + segment || index === metrics.segments.length - 1) {
+            const progress = segment ? clamp((travelled - accumulated) / segment, 0, 1) : 1;
+            const from = route[index];
+            const to = route[index + 1];
+            const next = {x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress};
+            placeCar(next, {x: to.x - from.x, y: to.y - from.y});
+            if (movePassenger) setPosition(next);
+            else {
+              cameraFocus = next;
+              updateCamera();
+            }
+            break;
+          }
+          accumulated += segment;
+        }
+        if (now - started < duration) animationFrame = requestAnimationFrame(frame);
+        else {
+          animationFrame = 0;
+          done();
+        }
+      };
+      animationFrame = requestAnimationFrame(frame);
+    };
+
+    const beginDriving = () => {
+      hero.style.visibility = "hidden";
+      hero.classList.remove("is-boarding-ride");
+      root.classList.remove("is-ride-boarding");
+      car.dataset.phase = "driving";
+      cameraFocus = null;
+      animateRoute(drivingRoute, drivingMetrics, durations.driving, true, () => finishRide(place, onArrive));
+    };
+
+    const beginBoarding = () => {
+      placeCar(passengerPosition);
+      cameraFocus = passengerPosition;
+      updateCamera();
+      car.dataset.phase = "boarding";
+      root.classList.add("is-ride-boarding");
+      hero.classList.add("is-boarding-ride");
+      if (!durations.boarding) beginDriving();
+      else enterTimer = window.setTimeout(() => {
+        enterTimer = 0;
+        beginDriving();
+      }, durations.boarding);
+    };
+
+    const initialDelta = pickupRoute[1]
+      ? {x: pickupRoute[1].x - pickupRoute[0].x, y: pickupRoute[1].y - pickupRoute[0].y}
+      : {x: 1, y: 1};
+    placeCar(pickupRoute[0] ?? persistedCarPosition, initialDelta);
+    cameraFocus = persistedCarPosition;
+    updateCamera();
+    animateRoute(pickupRoute, pickupMetrics, durations.pickup, false, beginBoarding);
+  };
+
+  const setPlace = (place: PlaceId) => {
+    if (riding || !(place in places)) return;
+    stopRoute();
+    releaseControls();
+    hero.style.visibility = "";
+    setPosition(places[place]);
+  };
+
+  const canEnter = (place: PlaceId) => !riding && distance(position, places[place]) <= INTERACT_RADIUS;
+
+  const cleanup = (() => {
     abort.abort();
     resizeObserver.disconnect();
     stopRoute();
@@ -782,5 +912,13 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     keys.clear();
     if (knob) knob.style.transform = "translate(0px, 0px)";
     setWalkFrame(0);
-  };
+    hero.style.visibility = "";
+    hero.classList.remove("is-boarding-ride");
+    root.classList.remove("is-ride-active", "is-ride-boarding");
+    car.remove();
+  }) as WorldController;
+  cleanup.rideTo = rideTo;
+  cleanup.canEnter = canEnter;
+  cleanup.setPlace = setPlace;
+  return cleanup;
 }

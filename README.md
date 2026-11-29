@@ -13,11 +13,11 @@ Pentru distribuția statică: `npm run build`. Directorul `dist` conține jocul 
 
 ## Ritmul jocului
 
-Alegi o clasă între V și XII, un pseudonim, un avatar și un obiectiv. Întrebările au două niveluri de dificultate: gimnaziu și liceu.
+Alegi o clasă între V și XII, un pseudonim și un avatar. Întrebările au două niveluri de dificultate: gimnaziu și liceu.
 
 Săptămâna începe cu 300 lei fictivi: 200 lei pentru hrană, 20 lei rezervă și 80 lei disponibili. Școala, cumpărăturile și activitățile au explicații. Greșelile nu blochează învățarea. Urgența ghiozdanului apare vineri în aventurile noi; salvările vechi păstrează regulile episodului început.
 
-Cumpărăturile opționale au o previzualizare înainte de confirmare. Poți amâna o dorință până a doua zi virtuală, compara un coș de produse, răspunde mesajelor unui telefon fictiv și încerca un atelier cu materiale, preț, cerere și profit.
+Cumpărăturile opționale au o previzualizare înainte de confirmare. Poți amâna o dorință până a doua zi virtuală, compara un coș de produse, răspunde mesajelor prietenilor pe telefonul personal fictiv și încerca un atelier cu materiale, preț, cerere și profit.
 
 Fiecare vineri virtuală se încheie cu un raport păstrat în arhivă. Comparația unei cumpărături arată diferența directă de cost, fără să rescrie aventura și fără să pretindă că simulează toate consecințele viitoare.
 
@@ -69,3 +69,11 @@ Jurnalul tranzacțiilor este în Portofel. Atelierul se găsește Acasă. Export
 ## Orientare
 
 Jocul este conceput exclusiv pentru orientare orizontală. În browser, pe un dispozitiv în portret apare invitația de rotire; butonul de ecran complet încearcă blocarea orientării dacă browserul o permite. Manifestul PWA folosește landscape, iar proiectul Android permite cele două orientări orizontale.
+
+## Telefon și transport
+
+Telefonul din partea de jos a hărții conține mesaje fictive, curse Bolt/Uber simulate, patru produse online, istoricul cheltuielilor și exerciții de siguranță. Invitația sau afișarea unui preț nu cheltuie bani. Fiecare cursă și cumpărătură cere confirmare; nevoile și rezerva sunt protejate. Mersul manual cu WASD/joystick rămâne gratuit.
+
+## Publicare
+
+Adresa principală: https://banometrie.howeconomicsworks.com/ . Vercel găzduiește distribuția statică; aliasurile vercel.app redirecționează spre adresa principală. DNS-ul este administrat manual de proprietarul domeniului. Nu se lansează manual workflow-uri GitHub.

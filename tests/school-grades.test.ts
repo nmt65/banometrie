@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, type Action, type GameState } from '../src/engine';
-import { catalogSummary, schoolCatalog } from '../src/school-grades';
+import { catalogSummary, schoolCatalog, subjectAverages } from '../src/school-grades';
 
 const fresh = () => createGame({ nickname: 'Test', grade: 'VII', goal: 'concert', skin: 'warm', hair: 'bob', shirt: 'original', style: 0, accessory: 'none' });
 function act(state: GameState, action: Action): GameState {
@@ -14,7 +14,7 @@ describe('catalogul școlar', () => {
     const state = fresh();
     expect(catalogSummary(state)).toEqual({ count: 0, average: null, parentBonus: 0 });
     expect(schoolCatalog(state)).toContain('Prima notă te așteaptă');
-    expect(schoolCatalog(state)).not.toContain('<table>');
+    expect(subjectAverages(state).every(entry => entry.count === 0 && entry.average === null)).toBe(true);
   });
 
   it('arată toate săptămânile și adună doar bonusurile parentale efectiv primite', () => {
@@ -35,7 +35,27 @@ describe('catalogul școlar', () => {
     expect(html).toContain('Săptămâna 2');
     expect(html).toContain('10 lei');
     expect(html).toContain('7,00');
-    expect((html.match(/<tr><td>/g) ?? [])).toHaveLength(6);
+    expect((html.match(/class="catalog-grade /g) ?? [])).toHaveLength(6);
     expect(JSON.stringify(state)).toBe(before);
+  });
+  it('calculează fiecare medie doar din notele acelei materii și separă notele vechi', () => {
+    let state = act(fresh(), { type: 'start' });
+    const results = [
+      { grade: 10, subject: 'Matematică' },
+      { grade: 6, subject: 'Matematică' },
+      { grade: 8, subject: 'Geografie' },
+      { grade: 9 },
+    ];
+    for (const result of results) {
+      state = act(state, { type: 'school', ...result });
+      state = act(state, { type: 'food', option: 'budget' });
+      state = act(state, { type: 'endDay' });
+    }
+    const averages = subjectAverages(state);
+    expect(averages.find(entry => entry.subject === 'Matematică')).toEqual({ subject: 'Matematică', count: 2, average: 8 });
+    expect(averages.find(entry => entry.subject === 'Geografie')).toEqual({ subject: 'Geografie', count: 1, average: 8 });
+    expect(averages.find(entry => entry.subject === 'Istorie')).toEqual({ subject: 'Istorie', count: 0, average: null });
+    expect(catalogSummary(state).average).toBe(8.25);
+    expect(schoolCatalog(state)).toContain('Materie neînregistrată');
   });
 });

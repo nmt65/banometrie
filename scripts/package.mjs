@@ -32,10 +32,31 @@ for (const file of sourceFiles) {
 const cacheName = `pana-vineri-${versionHash.digest('hex').slice(0, 16)}`;
 const cached = ['./', ...sourceFiles.map((file) => `./${file}`)];
 
-await writeFile(new URL('sw.js', distUrl), `const CACHE=${JSON.stringify(cacheName)};const ASSETS=${JSON.stringify(cached)};
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pana-vineri-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;event.respondWith(caches.open(CACHE).then(cache=>cache.match(event.request,{ignoreVary:true})).then(hit=>hit||fetch(event.request)));});
+const shell = cached.filter(file => file === './' || file === './index.html' || /\.(?:js|css|webmanifest|ico)$/.test(file) || /icon[^/]*\.png$/.test(file));
+await writeFile(new URL('sw.js', distUrl), `const CACHE=${JSON.stringify(cacheName)};const ASSETS=${JSON.stringify(cached)};const SHELL=${JSON.stringify(shell)};
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  const old=(await caches.keys()).filter(key=>key.startsWith('pana-vineri-')&&key!==CACHE);
+  await Promise.all(old.map(key=>caches.delete(key)));
+  await self.clients.claim();
+  if(old.length){for(const client of await self.clients.matchAll({type:'window'})){
+    if(client.url.startsWith(self.registration.scope))void client.navigate(client.url).catch(()=>{});
+  }}
+})()));
+self.addEventListener('message',event=>{if(event.data==='WARM_OFFLINE')event.waitUntil(caches.open(CACHE).then(async cache=>{for(const asset of ASSETS){if(!await cache.match(asset))await cache.add(asset).catch(()=>{});}}));});
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET'||new URL(req.url).origin!==location.origin)return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    if(req.mode==='navigate'){
+      try{const response=await fetch(req,{cache:'no-cache'});if(response.ok){await cache.put('./index.html',response.clone()).catch(()=>{});return response;}throw new Error('navigation unavailable');}
+      catch(error){const fallback=await cache.match('./index.html');if(fallback)return fallback;throw error;}
+    }
+    const hit=await cache.match(req,{ignoreVary:true});if(hit)return hit;
+    const response=await fetch(req);if(response.status===200)await cache.put(req,response.clone()).catch(()=>{});return response;
+  })());
+});
 `);
 
 const mimeTypes = {

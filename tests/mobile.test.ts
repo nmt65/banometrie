@@ -5,13 +5,14 @@ import * as mobile from '../src/mobile';
 const profile: Profile = { nickname: 'Test', grade: 'V', goal: 'concert', skin: '#edbd93', hair: '#684638', shirt: 'original', style: 0, accessory: 'none' };
 
 describe('meniurile compacte ale jocului', () => {
-  it('arată numai continuarea, jurnalul și setările în primul nivel al pauzei', () => {
+  it('păstrează pauza compactă și oferă revenirea directă la meniul principal', () => {
     const html = mobile.pauseMenu();
 
-    expect((html.match(/<button/g) ?? [])).toHaveLength(3);
+    expect((html.match(/<button/g) ?? [])).toHaveLength(4);
     expect(html).toContain('data-action="close"');
     expect(html).toContain('data-action="journal"');
     expect(html).toContain('data-action="settings"');
+    expect(html).toContain('data-action="menu"');
     expect(html).not.toContain('data-action="missions"');
     expect(html).not.toContain('data-action="wallet"');
     expect(html).not.toContain('data-action="account"');
@@ -23,9 +24,10 @@ describe('meniurile compacte ale jocului', () => {
     if (!journalMenu) return;
 
     const html = journalMenu(createGame(profile));
-    for (const action of ['wallet', 'transactions', 'wishlist', 'reports', 'progress', 'phone']) {
+    for (const action of ['wallet', 'transactions', 'wishlist', 'reports', 'progress']) {
       expect(html).toContain(`data-action="${action}"`);
     }
+    expect(html).not.toContain('data-action="phone"');
     expect(html).not.toContain('data-action="account"');
     expect(html).not.toContain('data-action="settings"');
     expect(html).not.toContain('data-action="missions"');

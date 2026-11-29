@@ -1,3 +1,17 @@
+# Verificare curentă · 29 noiembrie 2026
+
+215 teste unitare trecute. Toate cele 15 scenarii distincte de browser au trecut, inclusiv reexecutarea scenariului bancar cu timp pentru cursele animate; două săptămâni complete în Chromium și o săptămână completă în WebKit pe profil de telefon. TypeScript și distribuția de producție sunt verificate. Verificarea separată a unui service worker vechi confirmă actualizarea automată a clientului, păstrarea salvării locale, navigația cu prioritate pentru rețea și revenirea offline la ultima pagină disponibilă. Instalarea nu așteaptă descărcarea imaginilor și vocilor mari.
+
+Telefonul are carcasă compactă, aplicații, conversații și confirmări de cumpărare/cursă în interior. Mașina este parcată vizibil pe hartă, vine la preluare, așteaptă urcarea, transportă personajul și rămâne parcată la sosire. Tarifele sunt confirmate înainte de plată; mersul manual este gratuit.
+
+Personalizarea a fost verificată în Chromium și WebKit pentru toate cele șase personaje: culorile păstrează textura hainelor, miniaturile nu mai afișează stratul de mers peste portret, iar căștile folosesc imaginea pictată. Formularul la 844×280 păstrează pseudonimul și butonul de începere accesibile prin derulare internă; clasa V–XII, fără alegerea obiectivului.
+
+Configurația Vercel este pregătită pentru adresa principală https://banometrie.howeconomicsworks.com/ . DNS-ul rămâne administrat manual de proprietar. Publicarea în contul Vercel necesită autentificarea CLI. Nu au fost pornite manual workflow-uri GitHub.
+
+---
+
+## Verificări anterioare (istoric)
+
 # Verificare — 29 noiembrie 2026
 
 - 173 teste unitare trecute: motor, salvare, întrebări, conturi, voce, geometrie, meniuri și export Word.

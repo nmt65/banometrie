@@ -1,7 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getQuestion } from '../src/content';
+import {quoteRide} from '../src/transport';
 
 const dialog = (page: Page) => page.getByRole('dialog');
+
+async function expectMoneyAfterRides(page: Page, originalLei: number) {
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!));
+  let transport = 0;
+  for (const ride of state.rides) { expect(ride.price).toBe(quoteRide(ride.from,ride.to,ride.provider)); transport += ride.price; }
+  const expected = Math.round(originalLei * 100) - transport;
+  expect(state.balance).toBe(expected);
+  await expect(page.locator('.money-pill strong')).toHaveText(new Intl.NumberFormat('ro-RO',{maximumFractionDigits:2}).format(expected/100)+' lei');
+}
 
 async function freshStart(page: Page, nickname = 'Licurici') {
   await page.goto('/');
@@ -20,7 +30,7 @@ async function startWithBudget(page: Page, nickname = 'Licurici') {
   await dialog(page).locator('[data-action="challenge"][data-challenge="budget"]').click();
   await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
   await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
-  await expect(page.locator('.money-pill')).toContainText('300 lei');
+  await expectMoneyAfterRides(page, 300);
 }
 
 async function closeDialog(page: Page) {
@@ -29,6 +39,16 @@ async function closeDialog(page: Page) {
     if (!(await current.isVisible().catch(() => false))) break;
     await current.getByRole('button', { name: 'Închide', exact: true }).click();
   }
+}
+
+async function confirmBoltIfOffered(page: Page) {
+  const current = dialog(page);
+  if (!(await current.locator('[data-action="ride-confirm"]').first().isVisible().catch(() => false))) return;
+  await current.locator('[data-action="ride-confirm"][data-provider="bolt"]').click();
+  await expect(page.locator('.ride-car[data-active="true"]')).toBeVisible();
+  await expect(page.locator('.ride-car[data-phase="driving"]')).toBeVisible({timeout:11000});
+  await expect(page.locator('.painted-hero')).toBeHidden();
+  await expect(dialog(page)).toBeVisible({ timeout: 12_000 });
 }
 
 async function openMissions(page: Page) {
@@ -40,7 +60,7 @@ async function openMissions(page: Page) {
 async function openMissionPlace(page: Page, place: 'school' | 'market') {
   await openMissions(page);
   await dialog(page).locator(`button.mission[data-place="${place}"]`).click();
-  await page.waitForTimeout(250);
+  await confirmBoltIfOffered(page);
   await dialog(page).locator(
     `[data-action="challenge"][data-challenge="${place === 'school' ? 'school' : 'meal'}"]`,
   ).click();
@@ -49,8 +69,8 @@ async function openMissionPlace(page: Page, place: 'school' | 'market') {
 async function openMapPlace(page: Page, place: 'home' | 'bank') {
   await closeDialog(page);
   await page.locator(`.building-entry[data-place="${place}"]`).click();
-  await expect(dialog(page)).toBeVisible({timeout:15000});
-  await page.waitForTimeout(250);
+  await expect(dialog(page)).toBeVisible({timeout:15_000});
+  await confirmBoltIfOffered(page);
 }
 
 async function openChallenge(page: Page, challenge: string) {
@@ -106,36 +126,47 @@ test.beforeEach(async ({ page }) => {
 test('nota bună aduce o singură recompensă de la părinți și rămâne salvată', async ({ page }) => {
   await startWithBudget(page);
   await openMissionPlace(page, 'school');
+  const selectedSubject = (await dialog(page).locator('.quiz-kicker').textContent())!.split(' · ')[0];
   const correctIndex = await schoolAnswerIndex(page, true);
   await dialog(page).locator(`[data-action="answer"][data-index="${correctIndex}"]`).click();
   await expect(dialog(page).locator('.school-grade-feedback')).toContainText('10/10');
   await expect(dialog(page).locator('.school-grade-feedback')).toContainText('+5 lei de la părinți');
   await dialog(page).locator('[data-action="complete-quiz"]').click();
-  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await expectMoneyAfterRides(page, 308);
   await openMissionPlace(page, 'school');
   await dialog(page).locator(`[data-action="answer"][data-index="${correctIndex}"]`).click();
   await dialog(page).locator('[data-action="complete-quiz"]').click();
-  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await expectMoneyAfterRides(page, 308);
   await page.reload();
   await page.locator('[data-action="continue"]').click();
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!));
-  expect(state.schoolGrades).toEqual([{ day: 1, grade: 10 }]);
+  expect(state.schoolGrades).toEqual([{ day: 1, grade: 10, subject: selectedSubject }]);
   expect(state.history.filter((entry: { label: string }) => entry.label.startsWith('Recompensă părinți'))).toHaveLength(1);
   await openMapPlace(page, 'home');
   await expect(dialog(page).locator('.parent-grade-note')).toContainText('5 lei');
   await openMissions(page);
   await dialog(page).locator('button.mission[data-place="school"]').click();
+  await confirmBoltIfOffered(page);
   await dialog(page).locator('[data-challenge="catalog"]').click();
   await expect(dialog(page)).toHaveAccessibleName('Catalogul meu');
   await expect(dialog(page).locator('.catalog-summary>div').last()).toContainText('5 lei');
-  await expect(dialog(page).locator('tbody tr')).toHaveCount(1);
-  await expect(dialog(page).locator('tbody tr')).toContainText('10/10');
+  await expect(dialog(page).locator('.catalog-week tbody tr')).toHaveCount(1);
+  await expect(dialog(page).locator('.catalog-week tbody tr')).toContainText('10/10');
+  await expect(dialog(page).locator('.catalog-week tbody tr')).toContainText(selectedSubject);
+  await expect(dialog(page).locator('.catalog-subjects tbody tr').filter({ hasText: selectedSubject }).locator('td').last()).toHaveText('10,00');
   await dialog(page).getByRole('button', { name: 'Înapoi la școală' }).click();
   await expect(dialog(page)).toHaveAccessibleName('Școala');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!).balance)).toBe(30800);
+  await expectMoneyAfterRides(page, 308);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveAccessibleName('Pauză de explorare');
+  await dialog(page).locator('[data-action="menu"]').click();
+  await expect(page.locator('[data-action="continue"]')).toBeVisible();
+  await page.locator('[data-action="continue"]').click();
+  await expectMoneyAfterRides(page, 308);
 });
 
-test('misiunea fulger nu întrerupe drumul către clădire', async ({ page }) => {
+test('cursa se taxează numai după confirmare, blochează comenzile și ajunge la destinație', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.addInitScript(() => {
     const original = window.setInterval.bind(window);
@@ -144,13 +175,46 @@ test('misiunea fulger nu întrerupe drumul către clădire', async ({ page }) =>
   });
   await startWithBudget(page);
   await closeDialog(page);
+  await expect(page.locator('.ride-car[data-phase="parked"]')).toBeVisible();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!).balance as number);
   await page.locator('.building-entry[data-place="bank"]').click();
-  await expect(dialog(page)).toHaveAccessibleName('Banca virtuală', { timeout: 8000 });
+  const offer = dialog(page);
+  await expect(offer).toHaveAccessibleName('Compară cursa');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!).balance)).toBe(before);
+  const bolt = offer.locator('[data-action="ride-confirm"][data-provider="bolt"]');
+  const quotedLei = Number(((await bolt.locator('b').textContent()) ?? '').replace(',', '.').match(/[\d.]+/)?.[0]);
+  await bolt.click();
+  await expect(page.locator('.ride-car[data-active="true"]')).toBeVisible();
+  await expect(page.locator('.ride-car')).toHaveAttribute('data-phase','pickup');
+  await expect(page.locator('.painted-hero')).toBeVisible();
+  await expect(page.locator('.ride-car[data-phase="driving"]')).toBeVisible({timeout:11000});
+  await expect(page.locator('.painted-hero')).toBeHidden();
+  const charged = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!));
+  expect(charged.balance).toBe(before - Math.round(quotedLei * 100));
+  expect(charged.history.filter((entry: {kind: string}) => entry.kind === 'transport')).toHaveLength(1);
+  const carBefore = await page.locator('.ride-car').evaluate((element) => ({left: (element as HTMLElement).style.left, top: (element as HTMLElement).style.top}));
+  await page.keyboard.down('a');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('a');
+  await expect(page.locator('.painted-hero')).toBeHidden();
+  const carAfter = await page.locator('.ride-car').evaluate((element) => ({left: (element as HTMLElement).style.left, top: (element as HTMLElement).style.top}));
+  expect(carAfter).not.toEqual(carBefore);
+  await expect(dialog(page)).toHaveCount(0); // Nicio misiune nu întrerupe cursa.
+  await expect(dialog(page)).toHaveAccessibleName('Banca virtuală', { timeout: 12_000 });
   await expect(dialog(page).locator('[data-challenge="deposit"]')).toBeVisible();
+  const arrived = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!));
+  expect(arrived.balance).toBe(charged.balance);
+  await closeDialog(page);
+  await expect(page.locator('.ride-car')).toHaveAttribute('data-phase','parked');
+  await expect(page.locator('.ride-car')).toBeVisible();
+  const parked = await page.locator('.ride-car').evaluate(el=>({left:(el as HTMLElement).style.left,top:(el as HTMLElement).style.top}));
+  await page.locator('.money-pill').click();await closeDialog(page);
+  expect(await page.locator('.ride-car').evaluate(el=>({left:(el as HTMLElement).style.left,top:(el as HTMLElement).style.top}))).toEqual(parked);
+  expect(arrived.currentPlace).toBe('bank');
 });
 
 test('episodul de cinci zile păstrează progresul și separă evaluarea finală', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await freshStart(page);
 
   await dialog(page).getByRole('button', { name: 'Merg direct acasă', exact: true }).click();
@@ -158,7 +222,7 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await expect(home).toHaveAccessibleName('Casa');
   await openChallenge(page, 'budget');
   await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
-  await expect(page.locator('.money-pill')).toContainText('300 lei');
+  await expectMoneyAfterRides(page, 300);
 
   // Ziua 1: un răspuns greșit explicat tot permite finalizarea misiunii.
   await openMissionPlace(page, 'school');
@@ -176,13 +240,13 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await expect(dialog(page).getByRole('heading', { name: /Marți · Ziua 2 din 5/ })).toBeVisible();
   await expect(page.getByText(/Săpt\. 1 · 2\/5/)).toBeVisible();
   await closeDialog(page);
-  await expect(page.locator('.money-pill')).toContainText('273 lei');
+  await expectMoneyAfterRides(page, 273);
 
   // Salvarea locală reface aceeași zi și același sold după refresh.
   await page.reload();
   await page.getByRole('button', { name: /Continuă aventura/ }).click();
   await expect(page.getByText(/Săpt\. 1 · 2\/5/)).toBeVisible();
-  await expect(page.locator('.money-pill')).toContainText('273 lei');
+  await expectMoneyAfterRides(page, 273);
 
   await completeSchool(page);
   await buyFood(page);
@@ -284,6 +348,7 @@ test('telefonul cere orientare peisaj, apoi interfața încape fără derulare o
 });
 
 test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar la scadență', async ({ page }) => {
+  test.setTimeout(120_000);
   await startWithBudget(page, 'Nucă');
   await closeDialog(page);
   await openMapPlace(page, 'bank');
@@ -293,25 +358,25 @@ test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar 
 
   await bank.getByLabel('Suma depusă, în lei').fill('50');
   await bank.locator('[data-action="open-deposit"]').click();
-  await expect(page.locator('.money-pill')).toContainText('250 lei');
+  await expectMoneyAfterRides(page, 250);
   await expect(bank.getByText('50 lei puși deoparte')).toBeVisible();
   await expect(bank.getByText('Scadență: ziua 3')).toBeVisible();
 
   // Depozitul și soldul separat supraviețuiesc unei reîncărcări.
   await page.reload();
   await page.getByRole('button', { name: /Continuă aventura/ }).click();
-  await expect(page.locator('.money-pill')).toContainText('250 lei');
+  await expectMoneyAfterRides(page, 250);
   await openMapPlace(page, 'bank');
   await openChallenge(page, 'deposit');
   await expect(dialog(page).getByText('50 lei puși deoparte')).toBeVisible();
 
   // Retragerea în ziua 1 întoarce numai principalul, apoi permite un depozit nou.
   await dialog(page).locator('[data-action="close-deposit"]').click();
-  await expect(page.locator('.money-pill')).toContainText('300 lei');
+  await expectMoneyAfterRides(page, 300);
   await expect(dialog(page).locator('[data-action="close-deposit"]')).toHaveCount(0);
   await dialog(page).getByLabel('Suma depusă, în lei').fill('50');
   await dialog(page).locator('[data-action="open-deposit"]').click();
-  await expect(page.locator('.money-pill')).toContainText('250 lei');
+  await expectMoneyAfterRides(page, 250);
 
   // Două zile complete duc depozitul la scadență.
   await completeSchool(page);
@@ -322,14 +387,14 @@ test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar 
   await endDay(page);
   await expect(page.getByText(/Săpt\. 1 · 3\/5/)).toBeVisible();
   await closeDialog(page);
-  await expect(page.locator('.money-pill')).toContainText('196 lei');
+  await expectMoneyAfterRides(page, 196);
 
   await openMapPlace(page, 'bank');
   await openChallenge(page, 'deposit');
   await expect(dialog(page).getByText('Depozitul a ajuns la scadență. Poți încasa suma și dobânda.')).toBeVisible();
   await expect(dialog(page).getByText('+0,5 lei', { exact: true })).toBeVisible();
   await dialog(page).locator('[data-action="close-deposit"]').click();
-  await expect(page.locator('.money-pill')).toContainText('246,5 lei');
+  await expectMoneyAfterRides(page, 246.5);
   await expect(dialog(page).locator('[data-action="close-deposit"]')).toHaveCount(0);
 });
 
@@ -393,7 +458,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await expect(game.getByText(/2 din 3 contexte/)).toBeVisible();
   await game.locator('[data-action="sort-finish"]').click({ force: true });
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await expectMoneyAfterRides(page, 308);
   await openMissions(page);
   await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
 
@@ -403,7 +468,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   const practice = dialog(page);
   await practice.locator('[data-action="answer"][data-kind="school"][data-index="0"]').click();
   await practice.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
-  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await expectMoneyAfterRides(page, 308);
   await expect(page.getByRole('status').last()).toContainText('deja finalizată azi');
 });
 

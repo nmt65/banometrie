@@ -1,3 +1,4 @@
+import {ONLINE_PRODUCTS,PLACE_NAMES,isPlaceId} from './transport';
 import {
   AlignmentType,
   BorderStyle,
@@ -195,6 +196,8 @@ function decisionLabel(decision: DecisionRecord): string {
     purchase: "Cumpărătură",
     defer: "Cumpărătură amânată",
     phone: "Decizie digitală",
+    transport: "Cursă prin oraș",
+    online: "Cumpărătură online",
     business: "Atelier virtual",
     emergency: "Situație neprevăzută",
     food: "Hrană",
@@ -203,6 +206,15 @@ function decisionLabel(decision: DecisionRecord): string {
 }
 
 function choiceExplanation(decision: DecisionRecord): string {
+  if (decision.kind === "transport") {
+    const [provider, from, to] = decision.choice.split(':');
+    const route = isPlaceId(from) && isPlaceId(to) ? `${PLACE_NAMES[from]} → ${PLACE_NAMES[to]}` : 'prin oraș';
+    return `Cursa ${provider === 'uber' ? 'Uber' : 'Bolt'} ${route} a costat ${money(decision.amount)}. Mersul pe jos rămâne gratuit.`;
+  }
+  if (decision.kind === "online") {
+    const product = ONLINE_PRODUCTS.find(item => item.id === decision.choice);
+    return `${product?.name || 'Cumpărătura online'} a costat ${money(decision.amount)} în simulare. Banii pentru nevoi și rezervă au rămas protejați.`;
+  }
   if (decision.kind === "purchase") {
     return decision.amount > 0
       ? `Alegerea a folosit ${money(decision.amount)} din banii disponibili.`
@@ -335,9 +347,9 @@ function reportChildren(game: GameState, assessments: AssessmentResult[]) {
     children.push(
       heading("Note virtuale din provocări", HeadingLevel.HEADING_1),
       body("Notele provin din activitățile jocului și sunt separate de evaluarea inițială și finală. Pentru note de 8–10, familia virtuală oferă un bonus de 5 lei, o singură dată pe zi."),
-      table(["Ziua", "Nota", "Bonus de la părinți"], game.schoolGrades.map(entry => [
-        String(entry.day), `${entry.grade}/10`, money(entry.grade >= PARENT_GRADE_MIN ? PARENT_GRADE_BONUS : 0),
-      ]), [20, 25, 55]),
+      table(["Ziua", "Materia", "Nota", "Bonus de la părinți"], game.schoolGrades.map(entry => [
+        String(entry.day), entry.subject ?? "Materie neînregistrată", `${entry.grade}/10`, money(entry.grade >= PARENT_GRADE_MIN ? PARENT_GRADE_BONUS : 0),
+      ]), [15, 35, 20, 30]),
     );
   }
   children.push(

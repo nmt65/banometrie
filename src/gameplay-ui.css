@@ -55,6 +55,7 @@
    The town uses one undistorted 1672:941 coordinate frame. World sizing is
    supplied by fitStage(); this layer owns the viewport, matte and chrome. */
 :root{--game-hud-height:72px}
+.pause-menu .pause-exit{min-height:44px;padding:7px 12px;font-size:14px;background:none;color:#694837;text-shadow:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html:has(.android-game),body:has(.android-game),body:has(.android-game) #app{height:var(--app-height,100dvh);min-height:0}
 body:has(.android-game){background:#8d623f}

@@ -71,14 +71,25 @@ function walkingGarmentClip(style: number) {
   })).join("");
 }
 
-function accessorySvg(accessory: string) {
+function accessorySvg(accessory: string, style: number, instance: number) {
   if (accessory === "glasses") {
     return `<g class="painted-avatar__accessory-stroke painted-avatar__glasses"><rect x="80" y="41" width="18" height="13" rx="5"/><rect x="102" y="41" width="18" height="13" rx="5"/><path d="M98 47q2-2 4 0M80 45l-6-2m46 2 6-2"/></g>`;
   }
   if (accessory === "headphones") {
-    return `<g class="painted-avatar__headphones"><path class="painted-avatar__accessory-band" d="M72 51Q72 23 100 23t28 28"/><rect x="67" y="41" width="12" height="26" rx="6"/><rect x="121" y="41" width="12" height="26" rx="6"/><path class="painted-avatar__accessory-detail" d="m127 47 2 4 4 1-3 3 1 5-4-2-4 2 1-5-3-3 4-1Z"/></g>`;
+    const sourceId = `pv-headphones-art-${instance}`;
+    const shiftY = [0, -1, 0, 1, 2, -1][style];
+    // Fit the band and slim front-facing cups independently. The original
+    // object art has wide inward-facing cushions, which would cover the face.
+    return `<defs><image id="${sourceId}" href="./painted/headphones-v2.png" width="1254" height="1254"/></defs><g class="painted-avatar__headphones-art" transform="translate(0 ${shiftY})"><svg x="70" y="17" width="60" height="29" viewBox="66 68 1120 552" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="68" y="41" width="13" height="22" viewBox="66 600 480 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="119" y="41" width="13" height="22" viewBox="726 600 460 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg></g>`;
   }
   return "";
+}
+
+function garmentTintFilter(id: string, colour: string, style: number) {
+  const baseLuminance = [0.48,0.78,0.48,0.32,0.48,0.24][style];
+  const channels = [1,3,5].map(index=>parseInt(colour.slice(index,index+2),16)/255/baseLuminance);
+  const values = channels.map(gain=>`${(.2126*gain).toFixed(4)} ${(.7152*gain).toFixed(4)} ${(.0722*gain).toFixed(4)} 0 0`).join(' ')+' 0 0 0 1 0';
+  return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`;
 }
 
 function renderAvatar(profile: PaintedAvatarProfile, className: string, portrait: boolean) {
@@ -99,13 +110,13 @@ function renderAvatar(profile: PaintedAvatarProfile, className: string, portrait
   const worldAlphaId = `pv-world-alpha-${instance}`;
   const atlasX = -col * 200 + shiftX * 2;
   const atlasY = -row * 300;
-  const colourLayer = shirt ? `<svg class="painted-avatar__colour" viewBox="0 0 200 300" preserveAspectRatio="none"><defs><clipPath id="${clipId}"><path d="${garmentPathFor(style)}" fill-rule="evenodd"/></clipPath><mask id="${alphaId}" x="0" y="0" width="200" height="300" maskUnits="userSpaceOnUse" style="mask-type:alpha"><image href="./painted/avatars.png" x="${atlasX}" y="${atlasY}" width="600" height="600"/></mask></defs><rect width="200" height="300" fill="${shirt}" clip-path="url(#${clipId})" mask="url(#${alphaId})"/></svg>` : "";
+  const colourLayer = shirt ? `<svg class="painted-avatar__colour" viewBox="0 0 200 300" preserveAspectRatio="none"><defs><clipPath id="${clipId}"><path d="${garmentPathFor(style)}" fill-rule="evenodd"/></clipPath>${garmentTintFilter(alphaId,shirt,style)}</defs><image href="./painted/avatars.png" x="${atlasX}" y="${atlasY}" width="600" height="600" filter="url(#${alphaId})" clip-path="url(#${clipId})"/></svg>` : "";
   // Each town character owns a real six-pose 3×2 cycle. The controller changes
   // this viewBox while moving; frame 0 remains the crisp idle pose.
-  const worldColour = shirt ? `<defs><clipPath id="${worldClipId}">${walkingGarmentClip(style)}</clipPath><mask id="${worldAlphaId}" x="0" y="0" width="1254" height="1254" maskUnits="userSpaceOnUse" style="mask-type:alpha"><image href="${WALK_ASSETS[style]}" width="1254" height="1254"/></mask></defs><g class="painted-avatar__world-colour" clip-path="url(#${worldClipId})" mask="url(#${worldAlphaId})"><rect width="1254" height="1254" fill="${shirt}"/></g>` : "";
+  const worldColour = shirt ? `<defs><clipPath id="${worldClipId}">${walkingGarmentClip(style)}</clipPath>${garmentTintFilter(worldAlphaId,shirt,style)}</defs><image class="painted-avatar__world-colour" href="${WALK_ASSETS[style]}" width="1254" height="1254" filter="url(#${worldAlphaId})" clip-path="url(#${worldClipId})"/>` : "";
   const worldAvatar = `<svg class="painted-avatar__world" data-world-style="${style}" data-walk-frame="0" viewBox="0 0 418 627" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image class="painted-avatar__world-image" href="${WALK_ASSETS[style]}" width="1254" height="1254"/>${worldColour}</svg>`;
 
-  return `<span class="${classes}" role="img" aria-label="Avatar personalizat" style="--avatar-col:${col};--avatar-row:${row};--avatar-shift-x:${shiftX}%;--avatar-world-aspect:2/3${colourStyle}"><span class="painted-avatar__canvas" aria-hidden="true"><span class="painted-avatar__base"></span>${colourLayer}<svg class="painted-avatar__accessory" viewBox="0 0 200 300" preserveAspectRatio="none">${accessorySvg(accessory)}</svg></span>${worldAvatar}</span>`;
+  return `<span class="${classes}" role="img" aria-label="Avatar personalizat" style="--avatar-col:${col};--avatar-row:${row};--avatar-shift-x:${shiftX}%;--avatar-world-aspect:2/3${colourStyle}"><span class="painted-avatar__canvas" aria-hidden="true"><span class="painted-avatar__base"></span>${colourLayer}<svg class="painted-avatar__accessory" viewBox="0 0 200 300" preserveAspectRatio="none">${accessorySvg(accessory, style, instance)}</svg></span>${worldAvatar}</span>`;
 }
 
 export function avatarMarkup(profile: PaintedAvatarProfile, className = ""): string {

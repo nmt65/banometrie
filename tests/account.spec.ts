@@ -12,6 +12,21 @@ test('instalarea pe iPhone explică pașii Safari și păstrează jocul accesibi
   await dialog.getByRole('button', { name: 'Continui în browser' }).click();
   await page.locator('[data-action="create"]').click();
   await expect(page.locator('#nickname')).toBeVisible();
+  await expect(page.locator('#goal')).toHaveCount(0);
+  await expect(page.locator('#grade option')).toHaveCount(8);
+});
+
+test('Chrome pe iPhone explică instalarea din Distribuie și oferă Safari ca alternativă', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone) CriOS/150.0 Mobile Safari/604.1' }));
+  await page.goto('/');
+  await page.locator('[data-action="install"]').click();
+  const guide = page.locator('.install-guide');
+  await expect(guide).toContainText('Distribuie în Chrome');
+  await guide.locator('summary').click();
+  await expect(guide.getByRole('link', { name: 'Încearcă deschiderea în Safari' })).toHaveAttribute('href', 'x-safari-https://banometrie.howeconomicsworks.com/');
+  await expect(guide.locator('input[readonly]')).toHaveValue('https://banometrie.howeconomicsworks.com/');
+  expect(await guide.evaluate(el => el.scrollWidth > el.clientWidth + 1)).toBe(false);
 });
 
 test('butonul folosește oferta nativă de instalare când browserul o oferă', async ({ page }) => {

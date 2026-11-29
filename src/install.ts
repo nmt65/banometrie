@@ -39,11 +39,21 @@ export async function tryNativeInstall(): Promise<'accepted' | 'dismissed' | 'un
   }
 }
 
+const gameLink = 'https://banometrie.howeconomicsworks.com/';
+
+export async function copyInstallLink(): Promise<boolean> {
+  try { await navigator.clipboard.writeText(gameLink); return true; }
+  catch { return false; }
+}
+
 export function installGuide(): string {
   if (isAppInstalled()) return '<p>Jocul este deja deschis ca aplicație.</p>';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  return `<section class="install-guide"><h3>Până Vineri, pe ecranul tău principal</h3><p>Deschizi jocul ca pe o aplicație, fără barele browserului. Nu ai nevoie de cont sau de App Store.</p>${ios
-    ? '<ol class="install-steps"><li><strong>Deschide linkul în Safari.</strong><span>Dacă ești în alt browser, copiază adresa jocului în Safari.</span></li><li><strong>Apasă Distribuie.</strong><span>Butonul cu pătrat și săgeată în sus. Dacă este nevoie, apasă „Mai multe”.</span></li><li><strong>Alege „Adaugă pe ecranul principal”.</strong><span>Lasă activ „Deschide ca aplicație web”, dacă apare, apoi apasă „Adaugă”.</span></li></ol><p class="note">Pornește apoi jocul din noua pictogramă „Până Vineri” și ține telefonul pe orizontală.</p>'
-    : '<ol class="install-steps"><li><strong>Deschide meniul browserului.</strong><span>De obicei, butonul cu trei puncte de lângă adresă.</span></li><li><strong>Alege „Instalează aplicația” sau „Adaugă pe ecranul principal”.</strong><span>Confirmă opțiunea afișată de browser.</span></li><li><strong>Deschide noua pictogramă „Până Vineri”.</strong><span>Poți continua să joci și din browser.</span></li></ol>'}<button class="btn primary" data-action="close">Continui în browser</button></section>`;
+  const chromeIOS = /CriOS/.test(navigator.userAgent);
+  const android = /Android/.test(navigator.userAgent);
+  const steps = ios
+    ? `<ol class="install-steps"><li><strong>Apasă Distribuie în ${chromeIOS ? 'Chrome' : 'browser'}.</strong><span>Butonul cu pătrat și săgeată în sus, lângă adresa paginii sau în meniul browserului.</span></li><li><strong>Alege „Adaugă pe ecranul principal”.</strong><span>Lasă activ „Deschide ca aplicație web”, dacă apare, apoi apasă „Adaugă”.</span></li><li><strong>Deschide pictograma „Până Vineri”.</strong><span>Ține telefonul pe orizontală.</span></li></ol><p class="note">Nu vezi opțiunea? Deschide jocul în Safari și urmează aceiași pași. Telefonul cere confirmarea ta pentru instalare.</p><details class="install-safari"><summary>Deschid în Safari</summary><a class="btn secondary" href="x-safari-https://banometrie.howeconomicsworks.com/">Încearcă deschiderea în Safari</a><p>Dacă browserul nu deschide Safari, copiază linkul și lipește-l în bara de adrese din Safari.</p><button class="btn secondary" data-action="install-copy">Copiază linkul jocului</button><input aria-label="Linkul jocului pentru Safari" readonly value="${gameLink}"></details>`
+    : `<ol class="install-steps"><li><strong>Deschide meniul browserului.</strong><span>${android ? 'În Chrome, apasă cele trei puncte de lângă adresă.' : 'De obicei, butonul cu trei puncte de lângă adresă.'}</span></li><li><strong>Alege „Instalează aplicația” sau „Adaugă pe ecranul principal”.</strong><span>Confirmă opțiunea afișată de browser.</span></li><li><strong>Deschide noua pictogramă „Până Vineri”.</strong><span>Poți continua să joci și din browser.</span></li></ol>`;
+  return `<section class="install-guide"><h3>Până Vineri, pe ecranul tău principal</h3><p>Deschizi jocul ca pe o aplicație, fără barele browserului. Nu ai nevoie de cont sau de App Store.</p>${steps}<button class="btn primary" data-action="close">Continui în browser</button></section>`;
 }

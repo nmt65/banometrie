@@ -45,20 +45,12 @@
   overflow: visible;
 }
 
-.painted-avatar__colour rect {
-  /* `color` keeps the source luminance: folds, highlights and painted texture
-     remain visible while hue/saturation come from the exact chosen swatch. */
-  mix-blend-mode: color;
-  opacity: .96;
-}
-
 .painted-avatar__world {
   display: none;
 }
 
 .painted-avatar__world-colour {
-  mix-blend-mode: color;
-  opacity: .96;
+  opacity: 1;
 }
 
 .painted-avatar__accessory-stroke {

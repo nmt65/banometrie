@@ -1,0 +1,62 @@
+.ride-car {
+  --ride-car-column: 0;
+  --ride-car-row: 0;
+  --ride-car-depth: 1;
+  position: absolute;
+  z-index: 6;
+  width: clamp(76px, 10.5vw, 128px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: 1;
+  transform: translate(-50%, -73%) scale(var(--ride-car-depth));
+  transform-origin: 50% 78%;
+  background-image: url('/painted/car-v1.png');
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  background-position:
+    calc(var(--ride-car-column) * 100%)
+    calc(var(--ride-car-row) * 100%);
+  filter: drop-shadow(0 7px 5px rgba(48, 29, 21, .28));
+  will-change: left, top, transform;
+}
+
+.ride-car[data-phase='pickup'],
+.ride-car[data-phase='driving'] {
+  animation: ride-car-suspension .32s ease-in-out infinite alternate;
+}
+
+.painted-hero.is-boarding-ride {
+  opacity: 0;
+  transition: opacity 650ms ease-in;
+}
+
+.ride-car[data-provider='bolt'] {
+  filter: drop-shadow(0 0 8px rgba(49, 191, 116, .38)) drop-shadow(0 7px 5px rgba(48, 29, 21, .28));
+}
+
+.ride-car[data-provider='uber'] {
+  filter: drop-shadow(0 0 8px rgba(255, 197, 87, .34)) drop-shadow(0 7px 5px rgba(48, 29, 21, .28));
+}
+
+.is-ride-active .android-controls,
+.is-ride-active .building-entry,
+.is-ride-active .android-hud,
+.is-ride-active .android-menu,
+.is-ride-active .android-quest,
+.is-ride-active .flash-mission {
+  pointer-events: none !important;
+}
+
+.is-ride-active .android-controls {
+  opacity: .55;
+}
+
+@keyframes ride-car-suspension {
+  from { margin-top: -1px; }
+  to { margin-top: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ride-car { animation: none !important; }
+  .painted-hero.is-boarding-ride { transition: none; }
+}

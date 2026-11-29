@@ -1,9 +1,11 @@
 import {describe, expect, it} from "vitest";
 import {avatarMarkup} from "../src/avatars";
 import {
-  automaticTravelDuration,
   moveAlongStreet,
   preserveRoadCorridorPosition,
+  ridePhaseDurations,
+  rideSpriteForDelta,
+  rideTravelDuration,
   routeBetween,
   TOWN_BUILDING_POLYGONS,
   TOWN_LABEL_ANCHORS,
@@ -74,12 +76,26 @@ function samples(route: Point[], spacing = 0.2): Point[] {
 }
 
 describe("painted-town road geometry", () => {
-  it("keeps automatic walking readable while bounding the longest trip", () => {
-    expect(automaticTravelDuration(2200, false)).toBe(12000);
-    expect(automaticTravelDuration(500, false)).toBe(5000);
-    expect(automaticTravelDuration(2200, true)).toBe(0);
+  it("keeps car rides readable between two and ten seconds", () => {
+    expect(rideTravelDuration(100, false)).toBe(2000);
+    expect(rideTravelDuration(900, false)).toBe(5000);
+    expect(rideTravelDuration(2400, false)).toBe(10000);
+    expect(rideTravelDuration(900, true)).toBe(0);
   });
 
+  it("budgets pickup, boarding and passenger travel inside the ride dialog wait", () => {
+    expect(ridePhaseDurations(300, 900, false)).toEqual({pickup: 1667, boarding: 650, driving: 5000});
+    const longest = ridePhaseDurations(2400, 2400, false);
+    expect(longest.pickup + longest.boarding + longest.driving).toBeLessThanOrEqual(10150);
+    expect(ridePhaseDurations(300, 900, true)).toEqual({pickup: 0, boarding: 0, driving: 0});
+  });
+
+  it("selects a consistent car sprite for all four road headings", () => {
+    expect(rideSpriteForDelta({x: 1, y: 1})).toEqual({column: 0, row: 0});
+    expect(rideSpriteForDelta({x: -1, y: 1})).toEqual({column: 1, row: 0});
+    expect(rideSpriteForDelta({x: 1, y: -1})).toEqual({column: 0, row: 1});
+    expect(rideSpriteForDelta({x: -1, y: -1})).toEqual({column: 1, row: 1});
+  });
   it("uses door thresholds measured in the uncropped 1672×941 source image", () => {
     expect(TOWN_PLACES).toEqual({
       school: px(836, 218),
@@ -232,9 +248,11 @@ describe("painted-town avatar", () => {
     const markup = avatarMarkup({style: 2, shirt: "#e68e7d", accessory: "none"});
 
     expect(markup).toContain('class="painted-avatar__world-colour"');
-    expect(markup).toContain('fill="#e68e7d"');
-    expect(markup).toContain("clip-path=");
-    expect(markup).toContain("mask=");
+    expect(markup).toContain("--avatar-shirt:#e68e7d");
+    expect(markup).toContain('<feColorMatrix type="matrix"');
+    // #e68e7d converted through style 2's source-luminance tint gains.
+    expect(markup).toContain("0.3995 1.3439 0.1357 0 0 0.2466 0.8297 0.0838 0 0 0.2171 0.7304 0.0737");
+    expect(markup).toMatch(/<image class="painted-avatar__world-colour"[^>]+filter="url\(#pv-world-alpha-\d+\)"[^>]+clip-path="url\(#pv-world-garment-\d+\)"/);
   });
 
   it("does not add a walking tint when the original outfit is selected", () => {

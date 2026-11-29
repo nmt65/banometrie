@@ -1,3 +1,13 @@
+import {
+  ONLINE_PRODUCTS,
+  PLACE_NAMES,
+  isPlaceId,
+  quoteRide,
+  type OnlineProductId,
+  type PlaceId,
+  type RideProvider,
+} from "./transport";
+
 export type Profile = {
   nickname: string;
   grade: string;
@@ -38,10 +48,33 @@ export type HistoryEntry = {
 export type DecisionRecord = {
   id: string;
   day: number;
-  kind: "purchase" | "defer" | "phone" | "business" | "emergency" | "food";
+  kind:
+    | "purchase"
+    | "defer"
+    | "phone"
+    | "business"
+    | "emergency"
+    | "food"
+    | "transport"
+    | "online";
   choice: string;
   amount: number;
   alternativeIds: string[];
+};
+export type RideReceipt = {
+  id: string;
+  day: number;
+  from: PlaceId;
+  to: PlaceId;
+  provider: RideProvider;
+  price: number;
+};
+export type OnlineOrder = {
+  id: string;
+  day: number;
+  week: number;
+  product: OnlineProductId;
+  price: number;
 };
 export type DeferredPurchase = {
   id: string;
@@ -154,7 +187,7 @@ export type GameState = {
   inventory: string[];
   fedDays: number[];
   schoolDays: number[];
-  schoolGrades: { day: number; grade: number }[];
+  schoolGrades: { day: number; grade: number; subject?: string }[];
   history: HistoryEntry[];
   emergency: string | null;
   deposit: {
@@ -171,10 +204,13 @@ export type GameState = {
   phoneDecisions: PhoneDecision[];
   businessRuns: BusinessRun[];
   decisions: DecisionRecord[];
+  currentPlace: PlaceId;
+  rides: RideReceipt[];
+  onlineOrders: OnlineOrder[];
 };
 export type Action =
   | { type: "start" }
-  | { type: "school"; grade?: number }
+  | { type: "school"; grade?: number; subject?: string }
   | { type: "chore" }
   | { type: "surprise" }
   | { type: "food"; option: "standard" | "budget" }
@@ -197,7 +233,10 @@ export type Action =
       choice: PhoneChoice;
       confirm?: true;
     }
-  | { type: "business"; quantity: 1 | 3 | 5; unitPrice: 500 | 700 | 900 };
+  | { type: "business"; quantity: 1 | 3 | 5; unitPrice: 500 | 700 | 900 }
+  | { type: "ride"; to: PlaceId; provider: RideProvider }
+  | { type: "arrivePlace"; place: PlaceId }
+  | { type: "onlineBuy"; product: string };
 export type ActionResult = { state: GameState; ok: boolean; message: string };
 export type DayRequirement = {
   id: "school" | "food" | "emergency";
@@ -211,9 +250,30 @@ const INITIAL_BALANCE = 30_000,
   EMERGENCY_COST = 3_000;
 export const PARENT_GRADE_BONUS = 500;
 export const PARENT_GRADE_MIN = 8;
+export const SCHOOL_SUBJECTS = [
+  "Matematică",
+  "Geografie",
+  "Istorie",
+  "Educație financiară",
+  "Siguranță online",
+] as const;
+const VALID_SCHOOL_SUBJECTS = new Set<string>(SCHOOL_SUBJECTS);
 const VALID_ITEMS = new Set(Object.keys(BUY_ITEMS));
 const EMERGENCY_CHOICES = new Set(["reserve", "available", "repair"]);
 const MEALS = new Map(MEAL_OPTIONS.map((o) => [o.id, o]));
+const ONLINE_PRODUCT_MAP = new Map(
+  ONLINE_PRODUCTS.map((product) => [product.id, product]),
+);
+const VALID_DECISION_KINDS = new Set<DecisionRecord["kind"]>([
+  "purchase",
+  "defer",
+  "phone",
+  "business",
+  "emergency",
+  "food",
+  "transport",
+  "online",
+]);
 const VALID_KINDS = new Set([
   "budget",
   "reward",
@@ -225,6 +285,8 @@ const VALID_KINDS = new Set([
   "deposit",
   "phone",
   "business",
+  "transport",
+  "online",
 ]);
 function cleanProfile(p: Profile): Profile {
   const c = (v: unknown, f: string, m = 80) =>
@@ -271,6 +333,9 @@ function empty(p: Profile, emergencyDay: 3 | 5 = 5): GameState {
     phoneDecisions: [],
     businessRuns: [],
     decisions: [],
+    currentPlace: "home",
+    rides: [],
+    onlineOrders: [],
   };
 }
 export function createGame(p: Profile) {
@@ -398,9 +463,15 @@ function reportTotals(before: HistoryEntry[], entries: HistoryEntry[]) {
       income += entry.amount;
     else if (
       entry.amount < 0 &&
-      ["food", "purchase", "emergency", "phone", "business"].includes(
-        entry.kind,
-      )
+      [
+        "food",
+        "purchase",
+        "emergency",
+        "phone",
+        "business",
+        "transport",
+        "online",
+      ].includes(entry.kind)
     )
       spending += -entry.amount;
   }
@@ -488,6 +559,7 @@ export function applyAction(state: GameState, action: Action): ActionResult {
     n.day = 6;
     n.week = 2;
     n.cart = { day: 6, choices: {} };
+    n.currentPlace = "home";
     weeklyAllocation(n);
     return yes(n, "A început o nouă săptămână virtuală.");
   }
@@ -520,12 +592,101 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   const blocked = inactive(state);
   if (blocked) return no(state, blocked);
   switch (action.type) {
+    case "ride": {
+      const price = quoteRide(
+        state.currentPlace,
+        action.to,
+        action.provider,
+      );
+      if (price === null)
+        return no(state, "Cursa fictivă nu este disponibilă pentru această rută.");
+      if (available(state) < price)
+        return no(state, "Cursa ar folosi banii pentru nevoi sau rezervă.");
+      const n = clone(state);
+      const from = n.currentPlace;
+      const id = `ride:${n.day}:${n.rides.length + 1}`;
+      n.balance -= price;
+      n.currentPlace = action.to;
+      n.rides.push({
+        id,
+        day: n.day,
+        from,
+        to: action.to,
+        provider: action.provider,
+        price,
+      });
+      const providerName = action.provider === "bolt" ? "Bolt" : "Uber";
+      record(
+        n,
+        `Transport fictiv · ${providerName} · ${PLACE_NAMES[from]} → ${PLACE_NAMES[action.to]}`,
+        -price,
+        "transport",
+      );
+      decide(
+        n,
+        "transport",
+        `${action.provider}:${from}:${action.to}`,
+        price,
+      );
+      return yes(n, `Cursa fictivă ${providerName} a fost plătită.`);
+    }
+    case "arrivePlace": {
+      if (!isPlaceId(action.place))
+        return no(state, "Locul nu există în oraș.");
+      const n = clone(state);
+      n.currentPlace = action.place;
+      return yes(n, `Ai ajuns la ${PLACE_NAMES[action.place]}.`);
+    }
+    case "onlineBuy": {
+      const product = ONLINE_PRODUCT_MAP.get(action.product as OnlineProductId);
+      if (!product) return no(state, "Produsul online nu există.");
+      const alreadyBought = state.onlineOrders.some(
+        (order) =>
+          order.product === product.id &&
+          (product.frequency === "once" || order.week === state.week),
+      );
+      if (alreadyBought)
+        return no(
+          state,
+          product.frequency === "once"
+            ? "Produsul a fost deja cumpărat."
+            : "Produsul este disponibil o singură dată pe săptămână.",
+        );
+      if (available(state) < product.price)
+        return no(state, "Cumpărătura ar folosi banii protejați.");
+      const n = clone(state);
+      const id = `online:${product.id}:${n.day}:${n.onlineOrders.length + 1}`;
+      n.balance -= product.price;
+      n.onlineOrders.push({
+        id,
+        day: n.day,
+        week: n.week,
+        product: product.id,
+        price: product.price,
+      });
+      record(
+        n,
+        `Cumpărătură online fictivă · ${product.name}`,
+        -product.price,
+        "online",
+      );
+      decide(n, "online", product.id, product.price);
+      return yes(n, `${product.name} a fost cumpărat(ă) în simulare.`);
+    }
     case "school": {
       if (
         action.grade !== undefined &&
         (!Number.isInteger(action.grade) || action.grade < 1 || action.grade > 10)
       )
         return no(state, "Nota trebuie să fie un număr întreg între 1 și 10.");
+      if (
+        action.subject !== undefined &&
+        (typeof action.subject !== "string" ||
+          !VALID_SCHOOL_SUBJECTS.has(action.subject))
+      )
+        return no(state, "Materia școlară nu este validă.");
+      if (action.subject !== undefined && action.grade === undefined)
+        return no(state, "Materia poate fi înregistrată doar împreună cu nota.");
       const c = `school:${state.day}`;
       if (state.claimed.includes(c))
         return no(state, "Misiunea școlară a fost deja finalizată azi.");
@@ -536,7 +697,11 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       n.schoolDays.push(n.day);
       record(n, "Misiune școlară", 300, "reward");
       if (action.grade !== undefined) {
-        n.schoolGrades.push({ day: n.day, grade: action.grade });
+        n.schoolGrades.push({
+          day: n.day,
+          grade: action.grade,
+          ...(action.subject !== undefined ? { subject: action.subject } : {}),
+        });
         if (action.grade >= PARENT_GRADE_MIN) {
           n.balance += PARENT_GRADE_BONUS;
           record(
@@ -881,6 +1046,7 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       n.day += 1;
       n.week = Math.ceil(n.day / 5);
       n.cart = { day: n.day, choices: {} };
+      n.currentPlace = "home";
       if (n.mode === "free" && (n.day - 1) % 5 === 0) weeklyAllocation(n);
       return yes(n, "A început o nouă zi virtuală.");
     }
@@ -1155,6 +1321,120 @@ function validateCorrelations(s: GameState) {
     )
       return false;
   }
+  const receiptSignature = (entry: {
+    day: number;
+    label: string;
+    amount: number;
+  }) => `${entry.day}\u0000${entry.label}\u0000${entry.amount}`;
+  const decisionSignature = (entry: {
+    day: number;
+    choice: string;
+    amount: number;
+  }) => `${entry.day}\u0000${entry.choice}\u0000${entry.amount}`;
+  const expectedRideReceipts: {
+    day: number;
+    label: string;
+    amount: number;
+  }[] = [];
+  const expectedRideDecisions: {
+    day: number;
+    choice: string;
+    amount: number;
+  }[] = [];
+  for (const [index, ride] of s.rides.entries()) {
+    const quoted = quoteRide(ride.from, ride.to, ride.provider);
+    if (
+      ride.id !== `ride:${ride.day}:${index + 1}` ||
+      !Number.isSafeInteger(ride.day) ||
+      ride.day < 1 ||
+      ride.day > s.day ||
+      quoted === null ||
+      ride.price !== quoted
+    )
+      return false;
+    const providerName = ride.provider === "bolt" ? "Bolt" : "Uber";
+    expectedRideReceipts.push({
+      day: ride.day,
+      label: `Transport fictiv · ${providerName} · ${PLACE_NAMES[ride.from]} → ${PLACE_NAMES[ride.to]}`,
+      amount: -ride.price,
+    });
+    expectedRideDecisions.push({
+      day: ride.day,
+      choice: `${ride.provider}:${ride.from}:${ride.to}`,
+      amount: ride.price,
+    });
+  }
+  const actualRideReceipts = s.history
+    .filter((entry) => entry.kind === "transport")
+    .map(receiptSignature)
+    .sort();
+  const actualRideDecisions = s.decisions
+    .filter((decision) => decision.kind === "transport")
+    .map(decisionSignature)
+    .sort();
+  if (
+    JSON.stringify(actualRideReceipts) !==
+      JSON.stringify(expectedRideReceipts.map(receiptSignature).sort()) ||
+    JSON.stringify(actualRideDecisions) !==
+      JSON.stringify(expectedRideDecisions.map(decisionSignature).sort())
+  )
+    return false;
+
+  const expectedOnlineReceipts: {
+    day: number;
+    label: string;
+    amount: number;
+  }[] = [];
+  const expectedOnlineDecisions: {
+    day: number;
+    choice: string;
+    amount: number;
+  }[] = [];
+  for (const [index, order] of s.onlineOrders.entries()) {
+    const product = ONLINE_PRODUCT_MAP.get(order.product);
+    if (
+      !product ||
+      order.id !==
+        `online:${order.product}:${order.day}:${index + 1}` ||
+      !Number.isSafeInteger(order.day) ||
+      order.day < 1 ||
+      order.day > s.day ||
+      order.week !== Math.ceil(order.day / 5) ||
+      order.price !== product.price
+    )
+      return false;
+    const matchingOrders = s.onlineOrders.filter(
+      (candidate) =>
+        candidate.product === order.product &&
+        (product.frequency === "once" || candidate.week === order.week),
+    );
+    if (matchingOrders.length !== 1) return false;
+    expectedOnlineReceipts.push({
+      day: order.day,
+      label: `Cumpărătură online fictivă · ${product.name}`,
+      amount: -order.price,
+    });
+    expectedOnlineDecisions.push({
+      day: order.day,
+      choice: order.product,
+      amount: order.price,
+    });
+  }
+  const actualOnlineReceipts = s.history
+    .filter((entry) => entry.kind === "online")
+    .map(receiptSignature)
+    .sort();
+  const actualOnlineDecisions = s.decisions
+    .filter((decision) => decision.kind === "online")
+    .map(decisionSignature)
+    .sort();
+  if (
+    JSON.stringify(actualOnlineReceipts) !==
+      JSON.stringify(expectedOnlineReceipts.map(receiptSignature).sort()) ||
+    JSON.stringify(actualOnlineDecisions) !==
+      JSON.stringify(expectedOnlineDecisions.map(decisionSignature).sort())
+  )
+    return false;
   if (
     s.history.filter((e) => e.kind === "business").length !==
     s.businessRuns.length * 2
@@ -1204,6 +1484,9 @@ export function validateSave(input: unknown): GameState | null {
         ? migrate(input)
         : (structuredClone(input) as GameState);
     if (!legacy && !("schoolGrades" in input)) s.schoolGrades = [];
+    if (!("currentPlace" in input)) s.currentPlace = "home";
+    if (!("rides" in input)) s.rides = [];
+    if (!("onlineOrders" in input)) s.onlineOrders = [];
     if (
       s.version !== 2 ||
       !rec(s.profile) ||
@@ -1220,7 +1503,9 @@ export function validateSave(input: unknown): GameState | null {
       typeof s.finished !== "boolean" ||
       !rec(s.rules) ||
       ![3, 5].includes(s.rules.emergencyDay) ||
-      s.week !== Math.ceil(s.day / 5)
+      s.week !== Math.ceil(s.day / 5) ||
+      typeof s.currentPlace !== "string" ||
+      !isPlaceId(s.currentPlace)
     )
       return null;
     for (const k of [
@@ -1235,6 +1520,8 @@ export function validateSave(input: unknown): GameState | null {
       "phoneDecisions",
       "businessRuns",
       "decisions",
+      "rides",
+      "onlineOrders",
     ] as const)
       if (!Array.isArray(s[k])) return null;
     if (
@@ -1284,6 +1571,9 @@ export function validateSave(input: unknown): GameState | null {
           Number.isInteger(entry.grade) &&
           entry.grade >= 1 &&
           entry.grade <= 10 &&
+          (entry.subject === undefined ||
+            (typeof entry.subject === "string" &&
+              VALID_SCHOOL_SUBJECTS.has(entry.subject))) &&
           s.schoolDays.includes(entry.day) &&
           (i === 0 || s.schoolGrades[i - 1].day < entry.day),
       )
@@ -1322,7 +1612,9 @@ export function validateSave(input: unknown): GameState | null {
       !unique(s.deferredPurchases) ||
       !unique(s.phoneDecisions) ||
       !unique(s.businessRuns) ||
-      !unique(s.decisions)
+      !unique(s.decisions) ||
+      !unique(s.rides) ||
+      !unique(s.onlineOrders)
     )
       return null;
     if (
@@ -1332,7 +1624,10 @@ export function validateSave(input: unknown): GameState | null {
           Number.isSafeInteger(d.day) &&
           d.day >= 1 &&
           d.day <= s.day &&
-          Array.isArray(d.alternativeIds),
+          typeof d.choice === "string" &&
+          VALID_DECISION_KINDS.has(d.kind) &&
+          Array.isArray(d.alternativeIds) &&
+          d.alternativeIds.every((id) => typeof id === "string"),
       )
     )
       return null;

@@ -12,3 +12,9 @@
   .title-screen { min-height:var(--app-height,100dvh); height:var(--app-height,100dvh); }
   .title-actions { max-height:calc(var(--app-height,100dvh) - 24px); overflow-y:auto; padding:4px; overscroll-behavior:contain; scrollbar-width:thin; }
 }
+
+.install-safari { margin:16px 0; border:1px solid #dec8a6; border-radius:12px; padding:12px; }
+.install-safari summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; font-weight:700; }
+.install-safari .btn { min-height:44px; margin:8px 0; white-space:normal; }
+.install-safari input { display:block; width:100%; min-width:0; min-height:44px; font-size:14px; }
+.install-safari p { font-size:14px; line-height:1.5; }

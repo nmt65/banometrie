@@ -920,8 +920,8 @@ body:has(.android-game) select {
   opacity: 1;
 }
 
-.painted-creator .avatar-preview svg,
-.painted-creator .avatar-preview img {
+.painted-creator .avatar-preview > svg,
+.painted-creator .avatar-preview > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -975,8 +975,8 @@ body:has(.android-game) select {
   box-shadow: 0 0 0 3px rgba(238, 117, 104, .22), 0 4px 0 rgba(157, 67, 57, .2);
 }
 
-.avatar-roster svg,
-.avatar-roster img {
+.avatar-roster > button > svg,
+.avatar-roster > button > img {
   display: block;
   width: 100%;
   height: 100%;
