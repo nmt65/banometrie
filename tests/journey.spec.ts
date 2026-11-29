@@ -91,6 +91,20 @@ test.beforeEach(async ({ page }) => {
   page.on('dialog', (nativeDialog) => nativeDialog.dismiss());
 });
 
+test('misiunea fulger nu întrerupe drumul către clădire', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => {
+    const original = window.setInterval.bind(window);
+    window.setInterval = (handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+      original(handler, delay === 45000 ? 1000 : delay, ...args);
+  });
+  await startWithBudget(page);
+  await closeDialog(page);
+  await page.locator('.building-entry[data-place="bank"]').click();
+  await expect(dialog(page)).toHaveAccessibleName('Banca virtuală', { timeout: 8000 });
+  await expect(dialog(page).locator('[data-challenge="deposit"]')).toBeVisible();
+});
+
 test('episodul de cinci zile păstrează progresul și separă evaluarea finală', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

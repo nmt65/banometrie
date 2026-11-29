@@ -21,9 +21,55 @@ let playbackEpoch = 0;
 let voiceContext: AudioContext | null = null;
 let activeSource: AudioBufferSourceNode | null = null;
 const decodedClips = new Map<string, Promise<AudioBuffer>>();
+let iosAudio: HTMLAudioElement | null = null;
+let iosUnlocked = false;
+let iosUnlock: Promise<void> | null = null;
+const appleMobile = () => typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+function sharedIOSAudio(): HTMLAudioElement {
+  iosAudio ??= new Audio('./voices/unlock-silence.wav');
+  iosAudio.setAttribute?.('playsinline', '');
+  if (typeof document !== 'undefined' && !iosAudio.isConnected) {
+    iosAudio.hidden = true;
+    document.body.append(iosAudio);
+  }
+  return iosAudio;
+}
 export function primeVoices(): void {
   if (!getVoicesEnabled()) return;
   try {
+    try {
+      const session = (globalThis.navigator as Navigator & { audioSession?: { type: string } } | undefined)?.audioSession;
+      if (session && session.type !== 'playback') session.type = 'playback';
+    } catch { /* Older Safari versions still use the media-element path below. */ }
+    if (appleMobile()) {
+      if (iosUnlocked || iosUnlock || activeAudio === iosAudio && iosAudio) return;
+      const audio = sharedIOSAudio();
+      const epoch = playbackEpoch;
+      audio.src = './voices/unlock-silence.wav';
+      audio.preload = 'auto';
+      iosUnlock = new Promise<void>(resolve => {
+        let settled = false;
+        let deadline: ReturnType<typeof setTimeout>;
+        const finish = (unlocked: boolean) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(deadline);
+          audio.removeEventListener?.('playing', onPlaying);
+          audio.removeEventListener?.('ended', onPlaying);
+          iosUnlocked = unlocked;
+          if (unlocked && epoch === playbackEpoch && activeAudio !== audio) { audio.pause(); audio.currentTime = 0; }
+          resolve();
+        };
+        const onPlaying = () => finish(true);
+        audio.addEventListener?.('playing', onPlaying, { once: true });
+        audio.addEventListener?.('ended', onPlaying, { once: true });
+        deadline = setTimeout(() => finish(audio.currentTime > 0), 1200);
+        try { void Promise.resolve(audio.play()).then(onPlaying, () => finish(false)); }
+        catch { finish(false); }
+      }).finally(() => { iosUnlock = null; });
+      return;
+    }
     const AudioContextConstructor = globalThis.AudioContext ?? (globalThis as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
     if (typeof AudioContextConstructor !== 'function') return;
     voiceContext ??= new AudioContextConstructor();
@@ -101,10 +147,16 @@ export async function playVoice(id: string): Promise<boolean> {
   }
   let audio: HTMLAudioElement | null = null;
   try {
-    audio = new AudioConstructor(AUDIO_ASSETS[id]);
-    audio.preload = "none";
+    if (appleMobile()) {
+      if (iosUnlock) await iosUnlock;
+      if (epoch !== playbackEpoch || !getVoicesEnabled()) return false;
+      audio = sharedIOSAudio();
+      audio.src = AUDIO_ASSETS[id];
+    } else audio = new AudioConstructor(AUDIO_ASSETS[id]);
+    audio.preload = "auto";
     activeAudio = audio;
     await Promise.resolve(audio.play());
+    if (epoch !== playbackEpoch) return false;
     if (activeAudio !== audio) {
       try {
         audio.pause();
@@ -116,6 +168,8 @@ export async function playVoice(id: string): Promise<boolean> {
     }
     return true;
   } catch {
+    if (epoch !== playbackEpoch) return false;
+    if (appleMobile()) iosUnlocked = false;
     if (audio && activeAudio === audio) stopVoice();
     return false;
   }

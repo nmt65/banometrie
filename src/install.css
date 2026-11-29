@@ -1,0 +1,14 @@
+.title-actions .title-install { font-size:14px; min-height:44px; border:1px solid #fff1ce88; }
+.install-guide>p { font-size:16px; }
+.install-guide h3 { font-size:26px; }
+.install-steps { counter-reset:install; display:grid; gap:12px; list-style:none; padding:0; margin:20px 0; }
+.install-steps li { position:relative; min-height:64px; padding:14px 16px 14px 56px; border:1px solid #dec8a6; border-radius:14px; background:#fffaf0; }
+.install-steps li::before { counter-increment:install; content:counter(install); position:absolute; left:14px; top:14px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:#f7cf85; font-weight:800; }
+.install-steps strong,.install-steps span { display:block; }
+.install-steps strong { font-size:16px; line-height:1.4; }
+.install-steps span { margin-top:5px; color:#725d4b; font-size:14px; line-height:1.5; }
+.install-guide>.btn { margin-top:10px; }
+@media (orientation:landscape) and (max-height:600px) {
+  .title-screen { min-height:var(--app-height,100dvh); height:var(--app-height,100dvh); }
+  .title-actions { max-height:calc(var(--app-height,100dvh) - 24px); overflow-y:auto; padding:4px; overscroll-behavior:contain; scrollbar-width:thin; }
+}

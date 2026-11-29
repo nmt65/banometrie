@@ -111,6 +111,35 @@ describe("vocile preînregistrate", () => {
     expect(source.start).toHaveBeenCalledOnce();expect(FakeAudio.instances).toHaveLength(0);
     stopVoice();expect(source.stop).toHaveBeenCalledOnce();
   });
+  it("reutilizează pe iPhone elementul audio autorizat la prima atingere", async () => {
+    const session = { type: 'ambient' };
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', platform: 'iPhone', maxTouchPoints: 5, audioSession: session });
+    const { primeVoices, playVoice, stopVoice } = await import('../src/voices');
+    primeVoices();
+    await expect(playVoice('home')).resolves.toBe(true);
+    await expect(playVoice('school')).resolves.toBe(true);
+    expect(FakeAudio.instances).toHaveLength(1);
+    expect(FakeAudio.instances[0].src).toBe('./voices/school.mp3');
+    expect(FakeAudio.instances[0].play).toHaveBeenCalledTimes(3);
+    expect(session.type).toBe('playback');
+    stopVoice();
+  });
+  it("nu oprește noua replică iPhone când redarea precedentă este anulată târziu", async () => {
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', platform: 'iPhone', maxTouchPoints: 5 });
+    const { primeVoices, playVoice } = await import('../src/voices');
+    primeVoices();
+    await playVoice('school');
+    const audio = FakeAudio.instances[0];
+    let rejectPrevious!: (error: Error) => void;
+    audio.play.mockImplementationOnce(() => new Promise<void>((_, reject) => { rejectPrevious = reject; }));
+    const previous = playVoice('home');
+    await vi.waitFor(() => expect(rejectPrevious).toBeTypeOf('function'));
+    await expect(playVoice('school')).resolves.toBe(true);
+    const pauses = audio.pause.mock.calls.length;
+    rejectPrevious(new Error('play interrupted by new source'));
+    await expect(previous).resolves.toBe(false);
+    expect(audio.pause).toHaveBeenCalledTimes(pauses);
+  });
   it("nu pornește o replică încărcată târziu după ce ai ieșit din conversație", async()=>{
     const start=vi.fn();let resolveDecode!:(buffer:AudioBuffer)=>void;
     class Context {state='running';destination={};resume=vi.fn(async()=>{});decodeAudioData=vi.fn(()=>new Promise<AudioBuffer>(resolve=>{resolveDecode=resolve;}));createBufferSource=vi.fn(()=>({connect:vi.fn(),start}));}

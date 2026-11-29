@@ -1,5 +1,32 @@
 import { test, expect } from '@playwright/test';
 
+test('instalarea pe iPhone explică pașii Safari și păstrează jocul accesibil', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 280 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone' }));
+  await page.goto('/');
+  await page.locator('[data-action="install"]').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('Instalează aplicația');
+  await expect(dialog.locator('.install-guide')).toContainText('Adaugă pe ecranul principal');
+  await expect(dialog.locator('.install-guide')).toContainText('Deschide ca aplicație web');
+  await dialog.getByRole('button', { name: 'Continui în browser' }).click();
+  await page.locator('[data-action="create"]').click();
+  await expect(page.locator('#nickname')).toBeVisible();
+});
+
+test('butonul folosește oferta nativă de instalare când browserul o oferă', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, { prompt: async () => { document.documentElement.dataset.installRequested = 'yes'; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+    window.dispatchEvent(event);
+  });
+  await page.locator('[data-action="install"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-install-requested', 'yes');
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(page.locator('[data-action="install"]')).toHaveCount(0);
+});
+
 test('contul este opțional și formularul nu trimite date când câmpurile sunt goale', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   let authRequests = 0;

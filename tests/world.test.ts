@@ -3,6 +3,7 @@ import {avatarMarkup} from "../src/avatars";
 import {
   automaticTravelDuration,
   moveAlongStreet,
+  preserveRoadCorridorPosition,
   routeBetween,
   TOWN_BUILDING_POLYGONS,
   TOWN_LABEL_ANCHORS,
@@ -74,8 +75,8 @@ function samples(route: Point[], spacing = 0.2): Point[] {
 
 describe("painted-town road geometry", () => {
   it("keeps automatic walking readable while bounding the longest trip", () => {
-    expect(automaticTravelDuration(2200, false)).toBe(4000);
-    expect(automaticTravelDuration(500, false)).toBeGreaterThanOrEqual(1500);
+    expect(automaticTravelDuration(2200, false)).toBe(12000);
+    expect(automaticTravelDuration(500, false)).toBe(5000);
     expect(automaticTravelDuration(2200, true)).toBe(0);
   });
 
@@ -165,36 +166,64 @@ describe("painted-town road geometry", () => {
     }
   });
 
-  it("manual movement follows the chosen branch through a junction without snapping backwards", () => {
+  it.each([
+    ["up", {x: 0, y: -1}],
+    ["left", {x: -1, y: 0}],
+    ["right", {x: 1, y: 0}],
+    ["down", {x: 0, y: 1}],
+  ] as const)("allows free %s movement across the width of a straight road", (_name, input) => {
     const stage = {width: 1672, height: 941};
-    let point = px(818, 941);
-    const history = [point];
-    for (let frame = 0; frame < 80; frame += 1) {
-      point = moveAlongStreet(point, {x: 0, y: -1}, 7, stage);
-      history.push(point);
-    }
-
-    expect(history.at(-1)!.y).toBeLessThan(57);
-    for (let index = 1; index < history.length; index += 1) {
-      expect(history[index].y).toBeLessThanOrEqual(history[index - 1].y + 0.01);
-      expect(Math.hypot(
-        (history[index].x - history[index - 1].x) * stage.width / 100,
-        (history[index].y - history[index - 1].y) * stage.height / 100,
-      )).toBeLessThanOrEqual(7.01);
-    }
+    const start = px(808, 760);
+    const point = moveAlongStreet(start, input, 20, stage);
+    expect((point.x - start.x) * stage.width / 100).toBeCloseTo(input.x * 20, 1);
+    expect((point.y - start.y) * stage.height / 100).toBeCloseTo(input.y * 20, 1);
+    expect(distanceToPaintedRoad(point)).toBeLessThanOrEqual(34);
   });
 
-  it.each([
-    ["up", {x: 0, y: -1}, (point: Point) => point.y < px(821, 616).y],
-    ["left", {x: -1, y: 0}, (point: Point) => point.x < px(821, 616).x],
-    ["right", {x: 1, y: 0}, (point: Point) => point.x > px(821, 616).x],
-    ["down", {x: 0, y: 1}, (point: Point) => point.y > px(821, 616).y],
-  ] as const)("leaves the central junction when moving %s", (_name, input, advanced) => {
+  it("moves diagonally by the requested vector without axis reversal", () => {
     const stage = {width: 1672, height: 941};
-    let point = px(821, 616);
-    for (let frame = 0; frame < 20; frame += 1) point = moveAlongStreet(point, input, 7, stage);
-    expect(advanced(point)).toBe(true);
+    const start = px(821, 616);
+    const point = moveAlongStreet(start, {x: -1, y: 1}, 20, stage);
+    expect(point.x).toBeLessThan(start.x);
+    expect(point.y).toBeGreaterThan(start.y);
+    expect(Math.hypot(
+      (point.x - start.x) * stage.width / 100,
+      (point.y - start.y) * stage.height / 100,
+    )).toBeCloseTo(20, 1);
     expect(distanceToPaintedRoad(point)).toBeLessThanOrEqual(34);
+  });
+
+  it("stops deterministically at the road edge instead of snapping to another branch", () => {
+    const stage = {width: 1672, height: 941};
+    const start = px(808, 760);
+    const walkLeft = () => {
+      let point = start;
+      for (let frame = 0; frame < 20; frame += 1) point = moveAlongStreet(point, {x: -1, y: 0}, 7, stage);
+      return point;
+    };
+    const first = walkLeft();
+    expect(walkLeft()).toEqual(first);
+    expect(first.x).toBeLessThan(start.x);
+    expect(Math.abs((first.y - start.y) * stage.height / 100)).toBeLessThan(0.1);
+    expect(distanceToPaintedRoad(first)).toBeLessThanOrEqual(34);
+    expect(Math.abs((first.x - start.x) * stage.width / 100)).toBeLessThanOrEqual(33);
+  });
+
+  it("preserves a valid off-centre manual position across a world remount", () => {
+    const offCentre = px(788, 760);
+    expect(preserveRoadCorridorPosition(offCentre)).toEqual(offCentre);
+
+    const offRoad = px(100, 100);
+    const recovered = preserveRoadCorridorPosition(offRoad);
+    expect(recovered).not.toEqual(offRoad);
+    expect(preserveRoadCorridorPosition(recovered)).toEqual(recovered);
+  });
+  it("keeps the same source-space road width when the map is scaled down", () => {
+    let point = px(808, 760);
+    for (let frame = 0; frame < 80; frame += 1)
+      point = moveAlongStreet(point, {x: -1, y: 0}, 1, {width: 167.2, height: 94.1});
+    expect(distanceToPaintedRoad(point)).toBeLessThanOrEqual(32.01);
+    expect(preserveRoadCorridorPosition(point)).toEqual(point);
   });
 });
 

@@ -9,3 +9,5 @@ La prima interacțiune jocul pregătește contextul audio; la intrare în locaț
 Generatorul scripts/generate-voices.py citește GEMINI_API_KEY din mediu sau stdin, suportă --id / --ids și --force, --model. Înlocuirea este atomică: originalul rămâne dacă API-ul refuză cererea. Nu afișează cheia.
 
 Referințe oficiale: https://docs.cloud.google.com/text-to-speech/docs/gemini-tts și https://ai.google.dev/gemini-api/docs/speech-generation . Lista oficială confirmă vocile masculine selectate. Pronunția și preferința timbrului rămân și o evaluare umană.
+
+Safari pe iPhone folosește un element audio persistent, deblocat în gestul utilizatorului cu un fișier PCM silențios de 500 ms. Deblocarea se încheie prin playing/ended, promisiunea nativă sau un termen de 1,2 secunde; o promisiune WebKit rămasă în așteptare nu poate bloca toate vocile. O sesiune playback este cerută unde API-ul există. Anulările târzii ale unei replici nu opresc înregistrarea următoare. Referințe: https://bugs.webkit.org/show_bug.cgi?id=252746 și https://bugs.webkit.org/show_bug.cgi?id=178120 .

@@ -7,6 +7,7 @@ body:has(.android-game) .modal-backdrop { width:100%; height:var(--app-height,10
   body:has(.android-game) { position:fixed; inset:0; overflow:hidden; }
 }
 .dialog { position:relative; }
+.flash-mission.is-highlighted { box-shadow:0 0 0 4px #f6c65266,0 6px 18px #50351420; }
 .dialog .lesson-launch { min-height:44px; padding:6px 0; margin-bottom:12px!important; font-size:12px; }
 .dialog.has-more-content::after {
   content:'Mai jos sunt opțiuni · derulează ↓';

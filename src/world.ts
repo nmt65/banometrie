@@ -13,7 +13,7 @@ export type WorldOptions = {
 // fountain beds and building forecourts.
 const INTERACT_RADIUS = 22;
 const MOVE_SPEED_PX = 90;
-const AUTO_TRAVEL_SPEED_PX = 300;
+const AUTO_TRAVEL_SPEED_PX = 100;
 const WALK_FRAME_MS = 125;
 const WALK_FRAME_WIDTH = 418;
 const WALK_FRAME_HEIGHT = 627;
@@ -180,7 +180,7 @@ const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max,
 
 export function automaticTravelDuration(routeLengthPixels: number, reducedMotion: boolean) {
   if (reducedMotion || routeLengthPixels <= 0) return 0;
-  return clamp(routeLengthPixels / AUTO_TRAVEL_SPEED_PX * 1000, 700, 4000);
+  return clamp(routeLengthPixels / AUTO_TRAVEL_SPEED_PX * 1000, 900, 12000);
 }
 
 function projectionOnSegment(point: Point, a: Point, b: Point): Point {
@@ -211,8 +211,7 @@ function nearestPathPoint(point: Point) {
 
 function constrainedPoint(point: Point): Point {
   const bounded = { x: clamp(point.x), y: clamp(point.y) };
-  // Feet always resolve to the painted centreline. Keeping a broad free-roam
-  // corridor was the source of visible lawn/building shortcuts.
+  // Automatic routes join the road centreline; manual movement has its own corridor.
   return nearestPathPoint(bounded).point;
 }
 
@@ -228,12 +227,36 @@ const metricLength = (from: Point, to: Point, stage: StageSize) => {
   return Math.hypot(delta.x, delta.y);
 };
 
+function projectionOnSegmentMetric(point: Point, a: Point, b: Point, stage: StageSize): Point {
+  const segment = metricDelta(a, b, stage);
+  const offset = metricDelta(a, point, stage);
+  const lengthSquared = segment.x * segment.x + segment.y * segment.y;
+  const t = lengthSquared
+    ? clamp((offset.x * segment.x + offset.y * segment.y) / lengthSquared, 0, 1)
+    : 0;
+  return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t};
+}
+
+function nearestRoadPointMetric(point: Point, stage: StageSize) {
+  let best = {point: nodes.spawn, distance: Number.POSITIVE_INFINITY};
+  for (const [from, to] of edges) {
+    const projected = projectionOnSegmentMetric(point, nodes[from], nodes[to], stage);
+    const candidateDistance = metricLength(point, projected, stage);
+    if (candidateDistance < best.distance) best = {point: projected, distance: candidateDistance};
+  }
+  return best;
+}
+
+export function preserveRoadCorridorPosition(point: Point): Point {
+  const bounded = { x: clamp(point.x), y: clamp(point.y) };
+  const nearest = nearestRoadPointMetric(bounded, { width: SOURCE_WIDTH, height: SOURCE_HEIGHT });
+  return nearest.distance <= 32.01 ? bounded : nearest.point;
+}
+
 /**
- * Advances manual controls along the road graph instead of repeatedly
- * snapping an off-road point to whichever segment happens to be closest.
- * That nearest-segment approach is ambiguous at junctions and visibly jumps
- * between branches. Here the input direction chooses a branch once, then the
- * character consumes its travel distance continuously along that branch.
+ * Manual controls move freely inside the painted road corridor. The automatic
+ * building route still follows the centreline graph, but keyboard/joystick
+ * input is never reinterpreted as a different axis at bends or junctions.
  */
 export function moveAlongStreet(
   start: Point,
@@ -241,66 +264,39 @@ export function moveAlongStreet(
   travelPixels: number,
   stage: StageSize,
 ): Point {
-  if (!stage.width || !stage.height || travelPixels <= 0) return constrainedPoint(start);
+  const boundedStart = {x: clamp(start.x), y: clamp(start.y)};
+  if (!stage.width || !stage.height || travelPixels <= 0) return boundedStart;
   const inputMagnitude = Math.hypot(input.x, input.y);
-  if (!inputMagnitude) return constrainedPoint(start);
+  if (!inputMagnitude) return boundedStart;
 
-  const desired = { x: input.x / inputMagnitude, y: input.y / inputMagnitude };
-  const directionScore = (delta: Point) => {
-    const length = Math.hypot(delta.x, delta.y) || 1;
-    const unit = { x: delta.x / length, y: delta.y / length };
-    const dominant = Math.abs(desired.y) > Math.abs(desired.x)
-      ? desired.y * Math.sign(unit.y)
-      : desired.x * Math.sign(unit.x);
-    // A small dominant-axis preference keeps "up" choosing an uphill street
-    // over a merely rightward branch at shallow isometric junctions.
-    return desired.x * unit.x + desired.y * unit.y + dominant * 0.4;
+  const scale = Math.min(stage.width / SOURCE_WIDTH, stage.height / SOURCE_HEIGHT);
+  const roadHalfWidth = 32 * scale;
+  const startNearest = nearestRoadPointMetric(boundedStart, stage);
+  const current = startNearest.distance <= roadHalfWidth + 0.01 ? boundedStart : startNearest.point;
+  const desired = {x: input.x / inputMagnitude, y: input.y / inputMagnitude};
+  const target = {
+    x: clamp(current.x + desired.x * travelPixels / stage.width * 100),
+    y: clamp(current.y + desired.y * travelPixels / stage.height * 100),
   };
-  let point = nearestPathPoint(start).point;
-  let remaining = travelPixels;
-  let arrivedFrom = "";
+  if (nearestRoadPointMetric(target, stage).distance <= roadHalfWidth) return target;
 
-  for (let guard = 0; guard < 12 && remaining > 0.001; guard += 1) {
-    const atNode = Object.entries(nodes).find(([, node]) => distance(point, node) < 0.001)?.[0];
-    let choices: Array<{ node: string; score: number }>;
-
-    if (atNode) {
-      const neighbours = edges.flatMap(([a, b]) => a === atNode ? [b] : b === atNode ? [a] : []);
-      const forwardNeighbours = neighbours.length > 1 && arrivedFrom
-        ? neighbours.filter((node) => node !== arrivedFrom)
-        : neighbours;
-      choices = forwardNeighbours.map((node) => {
-        const delta = metricDelta(point, nodes[node], stage);
-        return { node, score: directionScore(delta) };
-      });
-    } else {
-      const currentEdge = nearestPathPoint(point).edge;
-      choices = currentEdge.map((node) => {
-        const delta = metricDelta(point, nodes[node], stage);
-        return { node, score: directionScore(delta) };
-      });
-    }
-
-    choices.sort((a, b) => b.score - a.score);
-    const nextNode = choices[0]?.node;
-    if (!nextNode) break;
-    const goal = nodes[nextNode];
-    const segmentLength = metricLength(point, goal, stage);
-    if (remaining < segmentLength) {
-      const progress = remaining / segmentLength;
-      return {
-        x: point.x + (goal.x - point.x) * progress,
-        y: point.y + (goal.y - point.y) * progress,
-      };
-    }
-
-    const previousNode = atNode ?? nearestPathPoint(point).edge.find((node) => node !== nextNode) ?? "";
-    point = { ...goal };
-    remaining -= segmentLength;
-    arrivedFrom = previousNode;
+  // Find the road edge along the requested vector. This cannot reverse an
+  // axis, jump to a neighbouring branch, or travel farther than this frame.
+  let inside = 0;
+  let outside = 1;
+  for (let iteration = 0; iteration < 14; iteration += 1) {
+    const progress = (inside + outside) / 2;
+    const candidate = {
+      x: current.x + (target.x - current.x) * progress,
+      y: current.y + (target.y - current.y) * progress,
+    };
+    if (nearestRoadPointMetric(candidate, stage).distance <= roadHalfWidth) inside = progress;
+    else outside = progress;
   }
-
-  return point;
+  return {
+    x: current.x + (target.x - current.x) * inside,
+    y: current.y + (target.y - current.y) * inside,
+  };
 }
 
 function shortestNodeRoute(start: string, goal: string): string[] {
@@ -402,7 +398,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   }
   if (background) background.draggable = false;
 
-  let position = constrainedPoint(persistedPosition);
+  let position = preserveRoadCorridorPosition(persistedPosition);
   let animationFrame = 0;
   let continuousFrame = 0;
   let enterTimer = 0;
@@ -589,6 +585,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   };
 
   const walkTo = (target: Point, duration?: number, finished?: () => void) => {
+    releaseControls();
     const constrained = constrainedPoint(target);
     const route = routeBetween(position, constrained);
     const routeLength = route.slice(1).reduce((sum, point, index) => sum + renderDistance(route[index], point), 0);

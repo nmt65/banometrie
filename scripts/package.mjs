@@ -47,6 +47,7 @@ const mimeTypes = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
 };
 const mediaFiles = sourceFiles.filter((file) => mimeTypes[extname(file).toLowerCase()]);
 
@@ -72,7 +73,7 @@ const js = inlineMedia(content.get(jsFile).toString('utf8'));
 const standalone = html
   .replace(/<script type="module"[^>]*src="[^"]*"[^>]*><\/script>/, () => `<script type="module">${js.replaceAll('</script', '<\\/script')}</script>`)
   .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`)
-  .replace(/<link rel="(?:icon|manifest)"[^>]*>/g, '');
+  .replace(/<link rel="(?:icon|manifest|apple-touch-icon)"[^>]*>/g, '');
 
 const unresolvedMedia = mediaFiles.filter((file) =>
   [`../${file}`, `./${file}`, `/${file}`].some((reference) => standalone.includes(reference)),
