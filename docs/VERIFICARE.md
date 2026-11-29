@@ -8,3 +8,5 @@
 - Exportul Word este un DOCX valid cu tabele și explicații, fără pseudonim sau e-mail. Verificarea structurală a arhivei și conținutului trece; randarea în LibreOffice nu a fost disponibilă în mediu.
 
 Conturile publice și configurarea e-mailurilor sunt o etapă separată, amânată de utilizator. Nu s-au trimis mesaje reale de confirmare sau recuperare.
+
+Verificare finală extinsă: cinci zile complete la 844×390, inclusiv proba gecii, amânarea cumpărăturii, cumpărarea căștilor, atelierul, mesajul OTP fictiv, biletul la cinema, coșul de cumpărături, depozitul, rezerva, urgența, evaluarea finală și raportul Word. Zero erori JavaScript. Cele 9 scenarii de browser sunt verificate: 8 au trecut în rularea completă, iar cazul Băncii a trecut după remedierea interceptării clicului de către eticheta cinematografului.
