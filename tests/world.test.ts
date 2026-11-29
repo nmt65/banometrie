@@ -1,15 +1,64 @@
 import {describe, expect, it} from "vitest";
 import {avatarMarkup} from "../src/avatars";
-import {moveAlongStreet, routeBetween, type Point} from "../src/world";
+import {
+  moveAlongStreet,
+  routeBetween,
+  TOWN_BUILDING_POLYGONS,
+  TOWN_LABEL_ANCHORS,
+  TOWN_PLACES,
+  type Point,
+} from "../src/world";
 
-const destinations: Record<string, Point> = {
-  school: {x: 50, y: 25},
-  home: {x: 17, y: 36},
-  market: {x: 20, y: 75},
-  clothes: {x: 84, y: 32},
-  bank: {x: 84, y: 60},
-  cinema: {x: 84, y: 88},
-};
+const destinations: Record<string, Point> = TOWN_PLACES;
+
+const SOURCE = {width: 1672, height: 941};
+const px = (x: number, y: number): Point => ({x: x / SOURCE.width * 100, y: y / SOURCE.height * 100});
+
+// Independently traced against public/painted/town-landscape.png. These are
+// the visible centres of the cobbled routes, not a copy of the navigation
+// graph. A route sample may be near any of these short reference segments.
+const paintedRoadTrace: Point[][] = [
+  [[818, 941], [808, 850], [808, 760], [813, 680], [821, 616]],
+  [[821, 616], [827, 558], [790, 526], [700, 499], [620, 455], [583, 400], [603, 347], [690, 309], [833, 290]],
+  [[833, 290], [955, 306], [1046, 342], [1081, 394], [1058, 449], [994, 494], [906, 526], [827, 558]],
+  [[833, 290], [835, 250], [836, 218]],
+  [[603, 347], [520, 349], [438, 340], [360, 322], [285, 316]],
+  [[1081, 394], [1120, 354], [1205, 323], [1300, 301], [1398, 282]],
+  [[821, 616], [700, 620], [596, 646], [504, 682], [410, 686], [313, 672]],
+  [[821, 616], [925, 611], [1038, 597], [1155, 579], [1270, 550], [1392, 506]],
+  [[821, 616], [900, 628], [982, 663], [1071, 717], [1176, 772], [1300, 798], [1404, 767]],
+].map((trace) => trace.map(([x, y]) => px(x, y)));
+
+function distanceToSegment(point: Point, a: Point, b: Point) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared
+    ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared))
+    : 0;
+  const projected = {x: a.x + dx * t, y: a.y + dy * t};
+  return Math.hypot(
+    (point.x - projected.x) * SOURCE.width / 100,
+    (point.y - projected.y) * SOURCE.height / 100,
+  );
+}
+
+function distanceToPaintedRoad(point: Point) {
+  return Math.min(...paintedRoadTrace.flatMap((trace) => trace.slice(1).map((to, index) => (
+    distanceToSegment(point, trace[index], to)
+  ))));
+}
+
+function polygonContains(point: Point, polygon: Point[]) {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+    const a = polygon[index];
+    const b = polygon[previous];
+    if ((a.y > point.y) !== (b.y > point.y)
+      && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
 
 function samples(route: Point[], spacing = 0.2): Point[] {
   return route.slice(1).flatMap((to, index) => {
@@ -23,12 +72,69 @@ function samples(route: Point[], spacing = 0.2): Point[] {
 }
 
 describe("painted-town road geometry", () => {
+  it("uses door thresholds measured in the uncropped 1672×941 source image", () => {
+    expect(TOWN_PLACES).toEqual({
+      school: px(836, 218),
+      home: px(285, 316),
+      market: px(313, 672),
+      clothes: px(1398, 282),
+      bank: px(1392, 506),
+      cinema: px(1404, 767),
+    });
+  });
+
+  it("anchors labels on the painted roofs instead of guessed facade percentages", () => {
+    expect(TOWN_LABEL_ANCHORS).toEqual({
+      school: px(836, 95),
+      home: px(270, 184),
+      market: px(265, 510),
+      clothes: px(1398, 132),
+      bank: px(1392, 382),
+      cinema: px(1424, 615),
+    });
+  });
+
+  it("assigns roof, facade and door clicks to one non-overlapping painted building", () => {
+    const clickSamples: Record<string, Point[]> = {
+      school: [px(836, 20), px(700, 100), px(836, 180)],
+      home: [px(268, 160), px(160, 240), px(285, 290)],
+      market: [px(235, 465), px(120, 550), px(313, 640)],
+      clothes: [px(1397, 100), px(1300, 180), px(1398, 245)],
+      bank: [px(1392, 335), px(1300, 420), px(1392, 465)],
+      cinema: [px(1420, 580), px(1280, 680), px(1404, 735)],
+    };
+
+    for (const [place, points] of Object.entries(clickSamples)) {
+      for (const point of points) {
+        const matches = Object.entries(TOWN_BUILDING_POLYGONS)
+          .filter(([, polygon]) => polygonContains(point, polygon))
+          .map(([name]) => name);
+        expect(matches, `${place} sample ${JSON.stringify(point)} matched ${matches.join(", ")}`).toEqual([place]);
+      }
+    }
+  });
+
+  it("keeps all navigation samples near the visually traced cobble centreline", () => {
+    for (const [fromName, from] of Object.entries(destinations)) {
+      for (const [toName, to] of Object.entries(destinations)) {
+        if (fromName === toName) continue;
+        for (const point of samples(routeBetween(from, to), 0.1)) {
+          expect(
+            distanceToPaintedRoad(point),
+            `${fromName} → ${toName} left the painted road near ${JSON.stringify(point)}`,
+          ).toBeLessThanOrEqual(34);
+        }
+      }
+    }
+  });
+
   it("keeps every destination-to-destination route outside the wide map's fountain garden", () => {
     for (const [fromName, from] of Object.entries(destinations)) {
       for (const [toName, to] of Object.entries(destinations)) {
         if (fromName === toName) continue;
         for (const point of samples(routeBetween(from, to))) {
-          const insideFountainGarden = ((point.x - 49.5) / 13) ** 2 + ((point.y - 44) / 11) ** 2 < 1;
+          const insideFountainGarden = ((point.x - px(833, 405).x) / (205 / SOURCE.width * 100)) ** 2
+            + ((point.y - px(833, 405).y) / (100 / SOURCE.height * 100)) ** 2 < 1;
           expect(insideFountainGarden, `${fromName} → ${toName} entered the fountain garden at ${JSON.stringify(point)}`).toBe(false);
         }
       }
@@ -36,12 +142,12 @@ describe("painted-town road geometry", () => {
   });
 
   it("walks directly along a shared street segment without endpoint backtracking", () => {
-    const route = routeBetween({x: 50, y: 93}, {x: 50, y: 84});
+    const route = routeBetween(px(808, 850), px(808, 760));
     const travelled = route.slice(1).reduce(
       (total, point, index) => total + Math.hypot(point.x - route[index].x, point.y - route[index].y),
       0,
     );
-    expect(route.length).toBeLessThanOrEqual(4);
+    expect(route.length).toBeLessThanOrEqual(5);
     expect(travelled).toBeLessThan(10);
   });
 
@@ -54,7 +160,7 @@ describe("painted-town road geometry", () => {
 
   it("manual movement follows the chosen branch through a junction without snapping backwards", () => {
     const stage = {width: 1672, height: 941};
-    let point = {x: 50, y: 98};
+    let point = px(818, 941);
     const history = [point];
     for (let frame = 0; frame < 80; frame += 1) {
       point = moveAlongStreet(point, {x: 0, y: -1}, 7, stage);

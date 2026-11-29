@@ -18,24 +18,51 @@ const WALK_FRAME_WIDTH = 418;
 const WALK_FRAME_HEIGHT = 627;
 const WALK_FRAME_COUNT = 6;
 
-const places: Record<PlaceId, Point> = {
-  school: { x: 50, y: 25 },
-  home: { x: 17, y: 36 },
-  market: { x: 20, y: 75 },
-  clothes: { x: 84, y: 32 },
-  bank: { x: 84, y: 60 },
-  cinema: { x: 84, y: 88 },
+// Navigation coordinates are measured in the original 1672 x 941 painting.
+// Converting them here (rather than estimating percentages in several files)
+// keeps feet, door hit areas and labels in the same uncropped source frame.
+const SOURCE_WIDTH = 1672;
+const SOURCE_HEIGHT = 941;
+const sourcePoint = (x: number, y: number): Point => ({
+  x: x / SOURCE_WIDTH * 100,
+  y: y / SOURCE_HEIGHT * 100,
+});
+
+export const TOWN_PLACES: Record<PlaceId, Point> = {
+  school: sourcePoint(836, 218),
+  home: sourcePoint(285, 316),
+  market: sourcePoint(313, 672),
+  clothes: sourcePoint(1398, 282),
+  bank: sourcePoint(1392, 506),
+  cinema: sourcePoint(1404, 767),
 };
+
+const places = TOWN_PLACES;
 
 // Labels remain visually above each facade even though navigation targets the
 // actual doorstep/ground plane farther down the illustration.
-const labelAnchors: Record<PlaceId, Point> = {
-  school: { x: 50, y: 15 },
-  home: { x: 14.5, y: 25 },
-  market: { x: 15.5, y: 54 },
-  clothes: { x: 85, y: 18 },
-  bank: { x: 85, y: 42 },
-  cinema: { x: 86.5, y: 62 },
+export const TOWN_LABEL_ANCHORS: Record<PlaceId, Point> = {
+  school: sourcePoint(836, 95),
+  home: sourcePoint(270, 184),
+  market: sourcePoint(265, 510),
+  clothes: sourcePoint(1398, 132),
+  bank: sourcePoint(1392, 382),
+  cinema: sourcePoint(1424, 615),
+};
+
+const labelAnchors = TOWN_LABEL_ANCHORS;
+const sourcePolygon = (points: Array<[number, number]>): Point[] => points.map(([x, y]) => sourcePoint(x, y));
+
+// Tight silhouettes measured from the source painting. The old 16% square
+// buttons overlapped neighbouring buildings (most visibly the clothes shop
+// over the bank roof), so a click could select the wrong destination.
+export const TOWN_BUILDING_POLYGONS: Record<PlaceId, Point[]> = {
+  school: sourcePolygon([[570, 226], [570, 66], [685, 62], [690, 32], [836, 4], [980, 33], [985, 62], [1102, 66], [1102, 226]]),
+  home: sourcePolygon([[82, 335], [82, 218], [128, 218], [157, 175], [268, 144], [356, 190], [356, 335]]),
+  market: sourcePolygon([[28, 716], [28, 502], [112, 482], [235, 446], [389, 470], [494, 515], [494, 716]]),
+  clothes: sourcePolygon([[1234, 306], [1234, 148], [1284, 148], [1295, 115], [1397, 82], [1498, 113], [1512, 148], [1589, 148], [1589, 306]]),
+  bank: sourcePolygon([[1234, 553], [1234, 382], [1280, 382], [1280, 355], [1392, 320], [1504, 355], [1504, 381], [1599, 381], [1599, 553]]),
+  cinema: sourcePolygon([[1234, 817], [1234, 630], [1290, 620], [1320, 576], [1420, 559], [1515, 580], [1540, 625], [1650, 641], [1650, 817]]),
 };
 
 const placeNames: Record<PlaceId, string> = {
@@ -49,34 +76,48 @@ const placeNames: Record<PlaceId, string> = {
 
 // Rendering the surrounding UI replaces and remounts the world frequently.
 // Keep the player's normalized position independent of those DOM lifetimes.
-let persistedPosition: Point = { x: 50, y: 90 };
+let persistedPosition: Point = { x: 50, y: 68 };
 
 const nodes: Record<string, Point> = {
-  spawn: { x: 50, y: 98 },
-  south: { x: 50, y: 80 },
-  lower: { x: 50, y: 68 },
-  ringSouth: { x: 50, y: 57 },
-  ringSouthWest: { x: 39, y: 52 },
-  ringWest: { x: 35, y: 44 },
-  ringNorthWest: { x: 38, y: 35 },
-  ringNorth: { x: 50, y: 30 },
-  ringNorthEast: { x: 62, y: 35 },
-  ringEast: { x: 66, y: 44 },
-  ringSouthEast: { x: 61, y: 52 },
-  schoolApproach: { x: 50, y: 27 },
-  homeFork: { x: 30, y: 39 },
-  homeApproach: { x: 23, y: 37 },
-  clothesFork: { x: 70, y: 39 },
-  clothesApproach: { x: 78, y: 34 },
-  marketFork: { x: 43, y: 65 },
-  marketBend: { x: 34, y: 68 },
-  marketApproach: { x: 26, y: 72 },
-  bankFork: { x: 58, y: 64 },
-  bankBend: { x: 70, y: 62 },
-  bankApproach: { x: 78, y: 59 },
-  cinemaFork: { x: 56, y: 68 },
-  cinemaBend: { x: 64, y: 75 },
-  cinemaApproach: { x: 75, y: 83 },
+  spawn: sourcePoint(818, 941),
+  southFar: sourcePoint(808, 850),
+  south: sourcePoint(808, 760),
+  southNear: sourcePoint(813, 680),
+  lower: sourcePoint(821, 616),
+  ringSouth: sourcePoint(827, 558),
+  ringSouthWest: sourcePoint(790, 526),
+  ringLowerWest: sourcePoint(700, 499),
+  ringWestSouth: sourcePoint(620, 455),
+  ringWest: sourcePoint(583, 400),
+  ringWestNorth: sourcePoint(603, 347),
+  ringNorthWest: sourcePoint(690, 309),
+  ringNorth: sourcePoint(833, 290),
+  ringNorthEast: sourcePoint(955, 306),
+  ringEastNorth: sourcePoint(1046, 342),
+  ringEast: sourcePoint(1081, 394),
+  ringEastSouth: sourcePoint(1058, 449),
+  ringLowerEast: sourcePoint(994, 494),
+  ringSouthEast: sourcePoint(906, 526),
+  schoolApproach: sourcePoint(835, 250),
+  homeFork: sourcePoint(520, 349),
+  homeBend: sourcePoint(438, 340),
+  homeApproach: sourcePoint(360, 322),
+  clothesFork: sourcePoint(1120, 354),
+  clothesBend: sourcePoint(1205, 323),
+  clothesApproach: sourcePoint(1300, 301),
+  marketFork: sourcePoint(700, 620),
+  marketBend: sourcePoint(596, 646),
+  marketApproach: sourcePoint(504, 682),
+  marketPlaza: sourcePoint(410, 686),
+  bankFork: sourcePoint(925, 611),
+  bankBend: sourcePoint(1038, 597),
+  bankApproach: sourcePoint(1155, 579),
+  bankPlaza: sourcePoint(1270, 550),
+  cinemaFork: sourcePoint(900, 628),
+  cinemaBend: sourcePoint(982, 663),
+  cinemaApproach: sourcePoint(1071, 717),
+  cinemaCurve: sourcePoint(1176, 772),
+  cinemaPlaza: sourcePoint(1300, 798),
   school: places.school,
   home: places.home,
   market: places.market,
@@ -86,37 +127,51 @@ const nodes: Record<string, Point> = {
 };
 
 const edges: Array<[string, string]> = [
-  ["spawn", "south"],
-  ["south", "lower"],
+  ["spawn", "southFar"],
+  ["southFar", "south"],
+  ["south", "southNear"],
+  ["southNear", "lower"],
   ["lower", "ringSouth"],
   ["ringSouth", "ringSouthWest"],
-  ["ringSouthWest", "ringWest"],
-  ["ringWest", "ringNorthWest"],
+  ["ringSouthWest", "ringLowerWest"],
+  ["ringLowerWest", "ringWestSouth"],
+  ["ringWestSouth", "ringWest"],
+  ["ringWest", "ringWestNorth"],
+  ["ringWestNorth", "ringNorthWest"],
   ["ringNorthWest", "ringNorth"],
   ["ringNorth", "ringNorthEast"],
-  ["ringNorthEast", "ringEast"],
-  ["ringEast", "ringSouthEast"],
+  ["ringNorthEast", "ringEastNorth"],
+  ["ringEastNorth", "ringEast"],
+  ["ringEast", "ringEastSouth"],
+  ["ringEastSouth", "ringLowerEast"],
+  ["ringLowerEast", "ringSouthEast"],
   ["ringSouthEast", "ringSouth"],
   ["ringNorth", "schoolApproach"],
   ["schoolApproach", "school"],
-  ["ringNorthWest", "homeFork"],
-  ["homeFork", "homeApproach"],
+  ["ringWestNorth", "homeFork"],
+  ["homeFork", "homeBend"],
+  ["homeBend", "homeApproach"],
   ["homeApproach", "home"],
-  ["ringNorthEast", "clothesFork"],
-  ["clothesFork", "clothesApproach"],
+  ["ringEastNorth", "clothesFork"],
+  ["clothesFork", "clothesBend"],
+  ["clothesBend", "clothesApproach"],
   ["clothesApproach", "clothes"],
   ["lower", "marketFork"],
   ["marketFork", "marketBend"],
   ["marketBend", "marketApproach"],
-  ["marketApproach", "market"],
+  ["marketApproach", "marketPlaza"],
+  ["marketPlaza", "market"],
   ["lower", "bankFork"],
   ["bankFork", "bankBend"],
   ["bankBend", "bankApproach"],
-  ["bankApproach", "bank"],
+  ["bankApproach", "bankPlaza"],
+  ["bankPlaza", "bank"],
   ["lower", "cinemaFork"],
   ["cinemaFork", "cinemaBend"],
   ["cinemaBend", "cinemaApproach"],
-  ["cinemaApproach", "cinema"],
+  ["cinemaApproach", "cinemaCurve"],
+  ["cinemaCurve", "cinemaPlaza"],
+  ["cinemaPlaza", "cinema"],
 ];
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -370,60 +425,58 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   };
 
   const updateHotspotPlacement = () => {
-    const viewportRect = viewport.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-    if (!viewportRect.width || !viewportRect.height || !stageRect.width || !stageRect.height) return;
-
-    const overlaps = (a: DOMRect, b: DOMRect, gap = 6) => !(
-      a.right + gap <= b.left || a.left >= b.right + gap
-      || a.bottom + gap <= b.top || a.top >= b.bottom + gap
-    );
-    const hudRoot = viewport.closest<HTMLElement>(".android-game") ?? root;
-    const reserved = [
-      hudRoot.querySelector<HTMLElement>(".android-profile"),
-      hudRoot.querySelector<HTMLElement>(".android-values"),
-      hudRoot.querySelector<HTMLElement>(".android-quest"),
-      hudRoot.querySelector<HTMLElement>(".android-menu"),
-      hudRoot.querySelector<HTMLElement>("#joystick"),
-      hudRoot.querySelector<HTMLElement>(".android-actions"),
-      hudRoot.querySelector<HTMLElement>(".flash-mission"),
-    ].filter((element): element is HTMLElement => Boolean(element && element.offsetParent))
-      .map((element) => element.getBoundingClientRect());
-
     for (const hotspot of hotspots) {
       const place = hotspot.dataset.place as PlaceId;
       if (!(place in places)) continue;
       const anchor = labelAnchors[place];
       hotspot.style.left = `${anchor.x}%`;
       hotspot.style.top = `${anchor.y}%`;
-      hotspot.style.display = "";
-      hotspot.hidden = false;
-      const rect = hotspot.getBoundingClientRect();
+      hotspot.style.pointerEvents = "none";
       const near = renderDistance(position, places[place]) <= Math.max(210, stageSize.width * 0.25);
-      const onScreen = rect.right > viewportRect.left && rect.left < viewportRect.right
-        && rect.bottom > viewportRect.top && rect.top < viewportRect.bottom;
-      const visible = near && onScreen && !reserved.some((area) => overlaps(rect, area));
-      hotspot.hidden = !visible;
-      hotspot.disabled = !visible;
-      hotspot.style.display = visible ? "" : "none";
-      hotspot.setAttribute("aria-hidden", String(!visible));
+      hotspot.hidden = !near;
+      hotspot.disabled = true;
+      hotspot.style.display = near ? "" : "none";
+      hotspot.setAttribute("aria-hidden", "true");
+      hotspot.tabIndex = -1;
     }
 
     for (const entry of buildingEntries) {
       const place = entry.dataset.place as PlaceId;
       if (!(place in places)) continue;
-      entry.style.left = `${places[place].x}%`;
-      entry.style.top = `${places[place].y}%`;
+      const polygon = TOWN_BUILDING_POLYGONS[place];
+      const xs = polygon.map((point) => point.x);
+      const ys = polygon.map((point) => point.y);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys);
+      const width = Math.max(...xs) - left;
+      const height = Math.max(...ys) - top;
+      entry.style.left = `${left}%`;
+      entry.style.top = `${top}%`;
+      entry.style.width = `${width}%`;
+      entry.style.height = `${height}%`;
+      entry.style.minWidth = "0";
+      entry.style.minHeight = "0";
+      entry.style.transform = "none";
+      entry.style.clipPath = `polygon(${polygon.map((point) => (
+        `${((point.x - left) / width * 100).toFixed(2)}% ${((point.y - top) / height * 100).toFixed(2)}%`
+      )).join(", ")})`;
+      entry.style.background = "transparent";
     }
   };
 
   const updateCamera = () => {
     if (!stageSize.width || !stageSize.height) return;
     const viewportRect = viewport.getBoundingClientRect();
-    const desiredX = viewportRect.width / 2 - stageSize.width * position.x / 100;
-    const desiredY = viewportRect.height / 2 - stageSize.height * position.y / 100;
-    const offsetX = clamp(desiredX, viewportRect.width - stageSize.width, 0);
-    const offsetY = clamp(desiredY, viewportRect.height - stageSize.height, 0);
+    const canPanX = stageSize.width > viewportRect.width + 0.5;
+    const canPanY = stageSize.height > viewportRect.height + 0.5;
+    const offsetX = canPanX
+      ? clamp(viewportRect.width * 0.5 - stageSize.width * position.x / 100, viewportRect.width - stageSize.width, 0)
+      : 0;
+    // On short laptop/phone landscapes the character's feet sit lower than
+    // centre, leaving useful headroom for the destination ahead.
+    const offsetY = canPanY
+      ? clamp(viewportRect.height * 0.7 - stageSize.height * position.y / 100, viewportRect.height - stageSize.height, 0)
+      : 0;
     stage.style.transform = `translate3d(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px, 0)`;
     stage.style.setProperty("--camera-x", `${offsetX.toFixed(2)}px`);
     stage.style.setProperty("--camera-y", `${offsetY.toFixed(2)}px`);
@@ -546,16 +599,17 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   const fitStage = () => {
     const rect = viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    // The wide town is the navigation surface, so every building must remain
-    // visible. Fill the playfield instead of cover-cropping its top/bottom on
-    // extra-wide phones; normalized road and doorway coordinates still align.
-    const width = rect.width;
-    const height = rect.height;
+    const shortLandscape = rect.width > rect.height && rect.height <= 500;
+    const scale = shortLandscape
+      ? Math.max(rect.width / SOURCE_WIDTH, rect.height / SOURCE_HEIGHT)
+      : Math.min(rect.width / SOURCE_WIDTH, rect.height / SOURCE_HEIGHT);
+    const width = SOURCE_WIDTH * scale;
+    const height = SOURCE_HEIGHT * scale;
     stageSize = { width, height };
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
-    stage.style.left = "0px";
-    stage.style.top = "0px";
+    stage.style.left = shortLandscape ? "0px" : `${(rect.width - width) / 2}px`;
+    stage.style.top = shortLandscape ? "0px" : `${(rect.height - height) / 2}px`;
     updateCamera();
   };
 
@@ -596,7 +650,9 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     if (document.querySelector('[role="dialog"], .modal-backdrop')) return false;
     if (root.closest("[inert]") || viewport.closest("[inert]")) return false;
     const active = document.activeElement;
-    return !active || active === document.body || active === document.documentElement || active === root || active === viewport || active === stage;
+    if (!(active instanceof HTMLElement)) return true;
+    return !active.matches("input, textarea, select, [contenteditable]:not([contenteditable='false'])")
+      && !active.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
   };
 
   const inputVector = () => {
@@ -611,6 +667,9 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   };
 
   const continuousStep = (now: number) => {
+    if (!keyboardEligible() && !joystickVector.x && !joystickVector.y) {
+      keys.clear();
+    }
     const vector = inputVector();
     if (!vector.x && !vector.y) {
       continuousFrame = 0;
@@ -668,8 +727,13 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   }
 
   window.addEventListener("keydown", (event) => {
-    if (!keyboardEligible()) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || !keyboardEligible()) return;
     const key = event.key.toLowerCase();
+    if (key === "enter") {
+      const active = document.activeElement;
+      // Keep native keyboard activation for the HUD and dialog buttons.
+      if (active instanceof HTMLElement && active.closest("button, a, [role='button']")) return;
+    }
     if (key === "enter" || key === "e") {
       const nearby = nearestPlace();
       if (nearby && nearby.distance <= INTERACT_RADIUS) {
@@ -686,6 +750,24 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
 
   window.addEventListener("keyup", (event) => {
     keys.delete(event.key.toLowerCase());
+  }, { signal });
+
+  const releaseControls = () => {
+    keys.clear();
+    joystickVector = { x: 0, y: 0 };
+    joystickPointer = null;
+    if (knob) knob.style.transform = "translate(0px, 0px)";
+    cancelAnimationFrame(continuousFrame);
+    continuousFrame = 0;
+    continuousLast = 0;
+    movementNotified = false;
+    hero.classList.remove("is-walking");
+    setWalkFrame(0);
+  };
+
+  window.addEventListener("blur", releaseControls, { signal });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseControls();
   }, { signal });
 
   return () => {

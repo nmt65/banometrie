@@ -1,11 +1,11 @@
 # Vocile personajelor
 
-Replicile și distribuția vocilor sunt în `src/voice-catalog.json`. Fișierele finale sunt MP3 statice în `public/voices`; jocul nu trimite cheia Gemini și nu generează audio în browser.
+Catalog: src/voice-catalog.json. Fișiere MP3 statice; cheia Gemini nu intră în joc sau GitHub.
 
-Generatorul `scripts/generate-voices.py` citește cheia din variabila de mediu `GEMINI_API_KEY` sau de la intrarea standard, fără a o scrie pe disc. Necesită Python și FFmpeg. Rulează `python scripts/generate-voices.py` într-un mediu care are cheia configurată, apoi `npm run build`.
+Sunt disponibile 14 replici. Vocile băieților au fost regenerate cu Orus, Alnilam și Algenib; stilistul Alex folosește Rasalgethi. Fișierele masculine au URL-uri -male-v2 pentru a evita vechile versiuni din cache. Modele de generare: Gemini 2.5 Flash Preview TTS și Gemini 3.1 Flash TTS Preview. Audio normalizat la -16 LUFS și decodat fără erori de FFmpeg.
 
-Fiecare voce este generată în limba română cu Gemini 2.5 Flash Preview TTS și normalizată la -16 LUFS. Generatorul păstrează fișierele deja existente și actualizează `src/voice-availability.json`. Ascultarea manuală rămâne necesară pentru pronunție, identitate și ritm înainte de publicare. Nu marca un fișier disponibil fără verificare.
+La prima interacțiune jocul pregătește contextul audio; la intrare în locație replica pornește automat. Nu există buton Ascultă. Setările păstrează oprirea vocilor. Transcrierea rămâne vizibilă.
 
-Starea curentă: sunt generate 12 fișiere Gemini: șase avatare și cele șase locații. Replicile suplimentare pentru raportul de vineri și mentorul atelierului au rămas text, fiindcă s-a epuizat cota zilnică. Redarea și decodarea sunt verificate tehnic; evaluarea umană completă a pronunției rămâne deschisă.
+Generatorul scripts/generate-voices.py citește GEMINI_API_KEY din mediu sau stdin, suportă --id / --ids și --force, --model. Înlocuirea este atomică: originalul rămâne dacă API-ul refuză cererea. Nu afișează cheia.
 
-Documentație: https://ai.google.dev/gemini-api/docs/speech-generation
+Referințe oficiale: https://docs.cloud.google.com/text-to-speech/docs/gemini-tts și https://ai.google.dev/gemini-api/docs/speech-generation . Lista oficială confirmă vocile masculine selectate. Pronunția și preferința timbrului rămân și o evaluare umană.

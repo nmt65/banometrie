@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/voice-availability.json", () => ({
   default: ["home", "school"],
@@ -28,6 +28,7 @@ class FakeAudio {
 }
 
 describe("vocile preînregistrate", () => {
+  afterEach(()=>vi.unstubAllGlobals());
   beforeEach(async () => {
     vi.resetModules();
     FakeAudio.instances = [];
@@ -88,13 +89,11 @@ describe("vocile preînregistrate", () => {
     await expect(playVoice("home")).resolves.toBe(false);
   });
 
-  it("generează un buton accesibil și transcrierea vizibilă din catalog", async () => {
+  it("afișează replica fără buton de redare manuală", async () => {
     const { voiceButton } = await import("../src/voices");
 
     const html = voiceButton("home");
-    expect(html).toContain('data-action="voice"');
-    expect(html).toContain('data-voice="home"');
-    expect(html).toContain('aria-label="Ascultă Mara"');
+    expect(html).not.toContain("<button");
     expect(html).toContain('id="voice-transcript-home"');
     expect(html).toContain("Bună dimineața!");
     const unavailable = voiceButton("bank");
@@ -102,4 +101,26 @@ describe("vocile preînregistrate", () => {
     expect(unavailable).toContain("Consilierul bancar:");
     expect(voiceButton("necunoscut")).toBe("");
   });
+  it("pregătește sunetul la interacțiune și redă automat prin același context audio", async()=>{
+    const source={buffer:null,connect:vi.fn(),start:vi.fn(),stop:vi.fn(),disconnect:vi.fn(),onended:null};
+    class Context {state='suspended';destination={};resume=vi.fn(async()=>{this.state='running';});decodeAudioData=vi.fn(async()=>({}));createBufferSource=vi.fn(()=>source);}
+    vi.stubGlobal('AudioContext',Context);
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})));
+    const {primeVoices,playVoice,stopVoice}=await import('../src/voices');
+    primeVoices();await expect(playVoice('home')).resolves.toBe(true);
+    expect(source.start).toHaveBeenCalledOnce();expect(FakeAudio.instances).toHaveLength(0);
+    stopVoice();expect(source.stop).toHaveBeenCalledOnce();
+  });
+  it("nu pornește o replică încărcată târziu după ce ai ieșit din conversație", async()=>{
+    const start=vi.fn();let resolveDecode!:(buffer:AudioBuffer)=>void;
+    class Context {state='running';destination={};resume=vi.fn(async()=>{});decodeAudioData=vi.fn(()=>new Promise<AudioBuffer>(resolve=>{resolveDecode=resolve;}));createBufferSource=vi.fn(()=>({connect:vi.fn(),start}));}
+    vi.stubGlobal('AudioContext',Context);
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})));
+    const {primeVoices,playVoice,stopVoice}=await import('../src/voices');
+    primeVoices();const pending=playVoice('home');
+    await vi.waitFor(()=>expect(resolveDecode).toBeTypeOf('function'));
+    stopVoice();resolveDecode({} as AudioBuffer);
+    await expect(pending).resolves.toBe(false);expect(start).not.toHaveBeenCalled();
+  });
+
 });

@@ -50,3 +50,98 @@
 @media(orientation:landscape) and (max-width:740px){.android-quest{top:16px;left:92px;max-width:180px;font-size:11px;padding:8px 10px}.android-controls #joystick{width:76px;height:76px}}
 @media(orientation:landscape) and (max-width:620px){.android-quest{width:44px;min-width:44px;left:88px;justify-content:center;padding:8px}.android-quest>span{display:none}}
 .world-hotspot{pointer-events:none}
+
+/* Responsive landscape shell -------------------------------------------------
+   The town uses one undistorted 1672:941 coordinate frame. World sizing is
+   supplied by fitStage(); this layer owns the viewport, matte and chrome. */
+:root{--game-hud-height:72px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html:has(.android-game),body:has(.android-game),body:has(.android-game) #app{height:var(--app-height,100dvh);min-height:0}
+body:has(.android-game){background:#8d623f}
+.android-game{height:var(--app-height,100dvh);min-height:0}
+
+@media(orientation:landscape){
+ .android-game::before{height:var(--game-hud-height);border:0;box-shadow:0 3px 16px #49322318}
+ .painted-world{top:var(--game-hud-height);bottom:0;height:auto;background:#8d623f;isolation:isolate}
+ .painted-world::before{content:"";position:absolute;z-index:0;inset:-20px;background:linear-gradient(#6f4d3266,#6f4d3266),url('/painted/town-landscape.png') center/cover no-repeat;filter:blur(15px) saturate(.72);transform:scale(1.04);pointer-events:none}
+ .painted-stage{z-index:1;max-width:none}
+ .painted-background{object-fit:fill;object-position:center}
+
+ .android-hud{top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(88px,calc(env(safe-area-inset-right) + 76px));height:52px;gap:18px}
+ .android-profile{width:52px!important;height:52px!important}
+ .android-quest{top:14px;left:max(104px,calc(env(safe-area-inset-left) + 88px));max-width:min(260px,28vw);min-height:44px}
+ .android-values{margin-left:auto;gap:12px}
+ .android-day{min-width:168px;height:50px}
+ .android-money{min-width:128px;height:50px}
+ .android-menu{top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:48px;height:48px}
+
+ body:has(.android-game) .place-dialog{height:var(--app-height,100dvh)}
+ body:has(.android-game) .place-dialog .place-layout{grid-template-columns:minmax(0,1fr) clamp(360px,38vw,520px);height:var(--app-height,100dvh)}
+ body:has(.android-game) .place-dialog .interior-art{height:var(--app-height,100dvh)!important;min-height:0!important}
+ body:has(.android-game) .place-dialog .place-layout>.dialog-content{height:var(--app-height,100dvh);max-height:var(--app-height,100dvh);min-height:0;margin:0;padding:96px clamp(18px,2vw,30px) 24px;border-radius:26px 0 0 26px;overflow-y:auto;scrollbar-gutter:stable}
+ body:has(.android-game) .place-dialog .dialog-header{left:auto;right:max(12px,env(safe-area-inset-right));width:calc(clamp(360px,38vw,520px) - 24px)}
+ body:has(.android-game) .place-dialog .interior-art .speaker-scene{max-width:min(720px,94%);margin-inline:auto}
+}
+
+/* A lesson is a focused reading surface, not a full-width mobile sheet. */
+body:has(.android-game) .modal-backdrop:has(.lesson-detail){align-items:center;justify-content:center;padding:16px;background:rgba(45,23,18,.5)}
+body:has(.android-game) .dialog:has(.lesson-detail){width:min(620px,calc(100vw - 32px));height:auto;max-height:min(760px,calc(var(--app-height,100dvh) - 32px));border-radius:24px;overflow:hidden}
+body:has(.android-game) .dialog:has(.lesson-detail) .dialog-header{position:relative;inset:auto;width:auto;min-height:76px;padding:16px 20px;border-bottom:1px solid rgba(99,58,43,.13);border-radius:0;box-shadow:none}
+body:has(.android-game) .dialog:has(.lesson-detail) .dialog-content{min-height:0;padding:22px clamp(20px,3vw,32px) 26px;overflow-y:auto;scrollbar-gutter:stable}
+body:has(.android-game) .lesson-detail{gap:16px;font-size:16px;line-height:1.6}
+body:has(.android-game) .lesson-detail>h3{font-size:20px;line-height:1.3}
+body:has(.android-game) .lesson-detail>p{font-size:16px;line-height:1.65}
+body:has(.android-game) .lesson-detail .note{font-size:15px;line-height:1.55;margin:0;padding:15px 17px}
+body:has(.android-game) .lesson-detail .button-stack{gap:10px;margin-top:2px}
+body:has(.android-game) .lesson-detail .btn{min-height:50px;font-size:15px;padding:12px 16px}
+.voice-button{display:none!important}
+
+/* Quizzes, menus and explanations stay as legible game panels on laptops;
+   only place interiors use the edge-to-edge split scene. */
+@media(orientation:landscape) and (min-width:780px){
+ body:has(.android-game) .modal-backdrop:has(.dialog:not(.place-dialog)){align-items:center;justify-content:center;padding:clamp(12px,2vw,28px)}
+ body:has(.android-game) .dialog:not(.place-dialog){width:min(720px,calc(100vw - 32px));height:auto;max-height:min(820px,calc(var(--app-height,100dvh) - 32px));border-radius:24px;overflow:hidden}
+ body:has(.android-game) .dialog:not(.place-dialog) .dialog-header{position:relative;inset:auto;width:auto;min-height:76px;padding:16px 22px;border-bottom:1px solid rgba(99,58,43,.13);border-radius:0;box-shadow:none}
+ body:has(.android-game) .dialog:not(.place-dialog) .dialog-content{min-height:0;padding:22px clamp(22px,3vw,34px) 28px;overflow-y:auto;scrollbar-gutter:stable}
+ body:has(.android-game) .dialog:not(.place-dialog):has(.quiz),
+ body:has(.android-game) .dialog:not(.place-dialog):has(.answers){width:min(760px,calc(100vw - 32px))}
+ body:has(.android-game) .dialog:not(.place-dialog):has(.lesson-detail){width:min(620px,calc(100vw - 32px))}
+ body:has(.android-game) .quiz h3{font-size:clamp(20px,2vw,25px);line-height:1.4}
+ body:has(.android-game) .answers{gap:12px;margin-block:20px}
+ body:has(.android-game) .answer{min-height:54px;padding:13px 16px;font-size:15px}
+}
+
+@media(orientation:landscape) and (max-width:1100px){
+ .android-hud{left:max(12px,env(safe-area-inset-left));right:max(76px,calc(env(safe-area-inset-right) + 68px));gap:12px}
+ .android-profile{width:48px!important;height:48px!important}
+ .android-quest{left:max(88px,calc(env(safe-area-inset-left) + 76px));max-width:220px;padding-inline:11px;font-size:11px}
+ .android-day{min-width:152px;padding-inline:11px}
+ .android-money{min-width:112px;padding-inline:11px;font-size:16px}
+ .android-menu{right:max(12px,env(safe-area-inset-right));width:46px;height:46px}
+ body:has(.android-game) .place-dialog .place-layout{grid-template-columns:minmax(0,1fr) clamp(330px,41vw,420px)}
+ body:has(.android-game) .place-dialog .dialog-header{width:calc(clamp(330px,41vw,420px) - 24px)}
+}
+
+@media(orientation:landscape) and (max-height:600px){
+ body:has(.android-game) .place-dialog .place-layout{grid-template-columns:minmax(0,1fr) clamp(290px,41vw,390px)}
+ body:has(.android-game) .place-dialog .dialog-header{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:calc(clamp(290px,41vw,390px) - 16px);min-height:58px;padding:10px 14px}
+ body:has(.android-game) .place-dialog .place-layout>.dialog-content{padding:78px 16px 18px}
+ body:has(.android-game) .place-dialog .interior-art .speaker-scene{inset:auto 8px 10px;grid-template-columns:minmax(105px,38%) 1fr;min-height:0}
+ body:has(.android-game) .place-dialog .interior-art .speech-bubble{padding:10px 12px}
+ body:has(.android-game) .place-dialog .interior-art .speech-bubble .voice-transcript{max-height:140px;font-size:13px;line-height:1.45}
+ body:has(.android-game) .dialog:has(.lesson-detail){max-height:calc(var(--app-height,100dvh) - 16px)}
+ body:has(.android-game) .dialog:has(.lesson-detail) .dialog-header{min-height:64px;padding:10px 16px}
+ body:has(.android-game) .dialog:has(.lesson-detail) .dialog-content{padding:16px 22px 20px}
+}
+
+@media(orientation:landscape) and (max-height:340px){
+ .android-controls{bottom:max(8px,env(safe-area-inset-bottom))}
+ .android-controls #joystick{width:68px;height:68px}
+ .android-actions #interact-nearby{width:58px;height:58px}
+ .flash-mission{bottom:10px;left:max(96px,calc(env(safe-area-inset-left) + 88px));font-size:10px}
+ body:has(.android-game) .place-dialog .interior-art .speaker-scene{grid-template-columns:96px 1fr}
+ body:has(.android-game) .place-dialog .interior-art .speech-bubble .voice-transcript{max-height:82px;font-size:10.5px;line-height:1.3}
+ .challenge-card{min-height:58px;padding:10px 12px}
+ .challenge-card strong{font-size:14px}
+ .challenge-card small{font-size:10px}
+}

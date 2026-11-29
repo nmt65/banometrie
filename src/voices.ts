@@ -8,7 +8,7 @@ type VoiceEntry = {
   text: string;
 };
 
-const AUDIO_ASSETS: Record<string,string> = {"avatar-0": "./voices/avatar-0.mp3", "avatar-1": "./voices/avatar-1.mp3", "avatar-2": "./voices/avatar-2.mp3", "avatar-3": "./voices/avatar-3.mp3", "avatar-4": "./voices/avatar-4.mp3", "avatar-5": "./voices/avatar-5.mp3", "home": "./voices/home.mp3", "school": "./voices/school.mp3", "bank": "./voices/bank.mp3", "market": "./voices/market.mp3", "clothes": "./voices/clothes.mp3", "cinema": "./voices/cinema.mp3", "friday": "./voices/friday.mp3", "business": "./voices/business.mp3"};
+const AUDIO_ASSETS: Record<string,string> = {"avatar-0": "./voices/avatar-0.mp3", "avatar-1": "./voices/avatar-1-male-v2.mp3", "avatar-2": "./voices/avatar-2.mp3", "avatar-3": "./voices/avatar-3-male-v2.mp3", "avatar-4": "./voices/avatar-4.mp3", "avatar-5": "./voices/avatar-5-male-v2.mp3", "home": "./voices/home.mp3", "school": "./voices/school.mp3", "bank": "./voices/bank.mp3", "market": "./voices/market.mp3", "clothes": "./voices/clothes-male-v2.mp3", "cinema": "./voices/cinema.mp3", "friday": "./voices/friday.mp3", "business": "./voices/business.mp3"};
 
 const STORAGE_KEY = "pv-voices";
 const voices = new Map(
@@ -17,6 +17,19 @@ const voices = new Map(
 const available = new Set(availableIds as string[]);
 let activeAudio: HTMLAudioElement | null = null;
 let memoryEnabled = true;
+let playbackEpoch = 0;
+let voiceContext: AudioContext | null = null;
+let activeSource: AudioBufferSourceNode | null = null;
+const decodedClips = new Map<string, Promise<AudioBuffer>>();
+export function primeVoices(): void {
+  if (!getVoicesEnabled()) return;
+  try {
+    const AudioContextConstructor = globalThis.AudioContext ?? (globalThis as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+    if (typeof AudioContextConstructor !== 'function') return;
+    voiceContext ??= new AudioContextConstructor();
+    void voiceContext.resume().catch(()=>{});
+  } catch { /* Transcript remains available if the device blocks sound. */ }
+}
 
 const escapeHtml = (value: string) =>
   value.replace(
@@ -51,6 +64,8 @@ export function setVoicesEnabled(enabled: boolean): void {
 }
 
 export function stopVoice(): void {
+  playbackEpoch++;
+  if(activeSource){try{activeSource.stop();activeSource.disconnect();}catch{}activeSource=null;}
   const audio = activeAudio;
   activeAudio = null;
   if (!audio) return;
@@ -69,6 +84,21 @@ export async function playVoice(id: string): Promise<boolean> {
   if (typeof AudioConstructor !== "function") return false;
 
   stopVoice();
+  const epoch = playbackEpoch;
+  if (voiceContext?.state === 'running') {
+    const context = voiceContext;
+    try {
+      let decoded = decodedClips.get(id);
+      if (!decoded) {
+        decoded = fetch(AUDIO_ASSETS[id]).then(response=>{if(!response.ok)throw new Error('Audio unavailable');return response.arrayBuffer();}).then(bytes=>context.decodeAudioData(bytes));
+        decodedClips.set(id,decoded);
+      }
+      const buffer = await decoded;
+      if(epoch!==playbackEpoch || !getVoicesEnabled())return false;
+      const source = context.createBufferSource();source.buffer=buffer;source.connect(context.destination);activeSource=source;
+      source.onended=()=>{if(activeSource===source)activeSource=null;};source.start();return true;
+    } catch { decodedClips.delete(id); if(epoch!==playbackEpoch)return false; }
+  }
   let audio: HTMLAudioElement | null = null;
   try {
     audio = new AudioConstructor(AUDIO_ASSETS[id]);
@@ -98,8 +128,5 @@ export function voiceButton(id: string): string {
   const speaker = escapeHtml(entry.speaker);
   const text = escapeHtml(entry.text);
   const transcriptId = `voice-transcript-${safeId}`;
-  const button = available.has(id)
-    ? `<button class="btn text-btn voice-button" type="button" data-action="voice" data-voice="${safeId}" aria-label="Ascultă ${speaker}" aria-describedby="${transcriptId}">Ascultă</button>`
-    : "";
-  return `<div class="voice-prompt">${button}<p class="voice-transcript" id="${transcriptId}"><strong>${speaker}:</strong> ${text}</p></div>`;
+  return `<div class="voice-prompt"><p class="voice-transcript" id="${transcriptId}"><strong>${speaker}:</strong> ${text}</p></div>`;
 }

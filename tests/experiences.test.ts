@@ -43,11 +43,27 @@ describe('experiențele financiare', () => {
     expect((html.match(/data-action="business-run"/g) ?? [])).toHaveLength(9);
   });
 
+  it('grupează planurile după cantitate fără să schimbe cele nouă alegeri', () => {
+    const html = renderBusiness(state());
+    expect((html.match(/class="business-plan-group"/g) ?? [])).toHaveLength(3);
+    expect(html).toContain('id="business-plan-1"');
+    expect(html).toContain('id="business-plan-3"');
+    expect(html).toContain('id="business-plan-5"');
+    expect(html).toContain('data-action="business-run" data-quantity="5" data-unit-price="900"');
+  });
+
   it('diferențiază venitul, materialele și profitul unei rulări salvate', () => {
     const html = renderBusiness(state({ businessRuns: [{ id: 'business:1', day: 1, quantity: 3, unitPrice: 700, materialUnitCost: 300, demand: 3, sold: 3, revenue: 2100, cost: 900, profit: 1200, leftovers: 0 }] }));
     expect(html).toContain('Venit <strong>21 lei</strong>');
     expect(html).toContain('Materiale <strong>−9 lei</strong>');
     expect(html).toContain('Profit <strong>12 lei</strong>');
     expect(html).not.toContain('data-action="business-run"');
+  });
+
+  it('explică pierderea materialelor pentru produsele rămase', () => {
+    const html = renderBusiness(state({ businessRuns: [{ id: 'business:1', day: 1, quantity: 5, unitPrice: 900, materialUnitCost: 300, demand: 1, sold: 1, revenue: 900, cost: 1500, profit: -600, leftovers: 4 }] }));
+    expect(html).toContain('Ai rămas cu 4 brățări');
+    expect(html).toContain('Materialele pentru ele au costat 12 lei');
+    expect(html).toContain('Profit = 9 lei venit − 15 lei materiale = <strong>-6 lei</strong>');
   });
 });

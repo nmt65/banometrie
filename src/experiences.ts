@@ -164,21 +164,36 @@ export function previewBusiness(quantity: 1 | 3 | 5, unitPrice: 500 | 700 | 900)
 
 export function renderBusiness(state: ExperienceState): string {
   const today = (state.businessRuns ?? []).find((run) => run.day === state.day);
-  const previews = ([1, 3, 5] as const).flatMap((quantity) =>
-    ([500, 700, 900] as const).map((price) => previewBusiness(quantity, price)),
-  );
+  const quantities = [1, 3, 5] as const;
+  const prices = [500, 700, 900] as const;
 
   return `<section class="experience business-experience" aria-labelledby="business-title">
-    <header class="experience-heading"><span class="experience-kicker">Mica afacere virtuală</span><h3 id="business-title">Brățări pentru târg</h3><p>Materialele costă 3 lei pentru fiecare brățară produsă. Cererea scade când prețul crește.</p></header>
-    <div class="business-rule"><span>5 lei: se vând toate</span><span>7 lei: cel mult 3</span><span>9 lei: cel mult 1</span></div>
+    <header class="experience-heading business-heading">
+      <span class="business-icon" aria-hidden="true"><svg viewBox="0 0 64 64" role="img"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="7 5" stroke-linecap="round"/><circle cx="50" cy="18" r="6"/><path d="M48 12l2-6 2 6 6 2-6 2-2 6-2-6-6-2z"/></svg></span>
+      <div><span class="experience-kicker">Mica afacere virtuală</span><h3 id="business-title">Brățări pentru târg</h3><p>Fiecare brățară te costă <strong>3 lei</strong> ca să o produci. Alege un plan și vezi cât ai putea câștiga.</p></div>
+    </header>
+    <aside class="business-rules" aria-label="Câți clienți cumpără la fiecare preț">
+      <strong>Cererea de azi</strong>
+      <div class="business-rule"><span><b>5 lei</b>Se vând toate</span><span><b>7 lei</b>Se vând cel mult 3</span><span><b>9 lei</b>Se vinde cel mult 1</span></div>
+    </aside>
     ${today ? `<div class="business-result" role="status">
-      <h3>Rezultatul de azi</h3>
+      <div class="business-result-heading"><span>Plan încheiat</span><h3>Rezultatul de azi</h3><p>Ai produs ${today.quantity} și ai vândut ${today.sold} ${today.sold === 1 ? 'brățară' : 'brățări'}.</p></div>
       <div class="business-numbers"><span>Produse<strong>${today.quantity}</strong></span><span>Vândute<strong>${today.sold}</strong></span><span>Rămase<strong>${today.leftovers}</strong></span></div>
       <div class="business-ledger"><span>Venit <strong>${bani(today.revenue)}</strong></span><span>Materiale <strong>−${bani(today.cost)}</strong></span><span>Profit <strong>${bani(today.profit)}</strong></span></div>
-    </div>` : `<div class="business-grid">${previews.map((preview) => `<button class="business-option" data-action="business-run" data-quantity="${preview.quantity}" data-unit-price="${preview.unitPrice}">
-      <span class="business-choice"><strong>${preview.quantity} ${preview.quantity === 1 ? 'brățară' : 'brățări'}</strong><small>la ${bani(preview.unitPrice)} / bucată</small></span>
-      <span class="business-outcome"><small>Se vând ${preview.sold} · rămân ${preview.leftovers}</small><strong>Profit ${bani(preview.profit)}</strong></span>
-    </button>`).join('')}</div>`}
-    <p class="fine">Venitul nu este același lucru cu profitul. Profit = încasări − costul tuturor materialelor, inclusiv al produselor rămase.</p>
+      <p class="business-equation">Profit = ${bani(today.revenue)} venit − ${bani(today.cost)} materiale = <strong>${bani(today.profit)}</strong></p>
+      <p class="business-leftovers ${today.leftovers ? 'has-leftovers' : ''}">${today.leftovers ? `Ai rămas cu ${today.leftovers} ${today.leftovers === 1 ? 'brățară' : 'brățări'}. Materialele pentru ele au costat ${bani(today.leftovers * 300)} și au redus profitul.` : 'Ai vândut toate brățările produse. Niciun cost de materiale nu a rămas nevândut.'}</p>
+    </div>` : `<div class="business-plans" aria-label="Planuri de producție și preț">
+      ${quantities.map((quantity) => `<section class="business-plan-group" aria-labelledby="business-plan-${quantity}">
+        <header><div><span>Produci</span><h4 id="business-plan-${quantity}">${quantity} ${quantity === 1 ? 'brățară' : 'brățări'}</h4></div><p>Cost materiale: <strong>${bani(quantity * 300)}</strong></p></header>
+        <div class="business-grid">${prices.map((price) => {
+          const preview = previewBusiness(quantity, price);
+          return `<button class="business-option" data-action="business-run" data-quantity="${preview.quantity}" data-unit-price="${preview.unitPrice}">
+            <span class="business-choice"><small>Preț pentru client</small><strong>${bani(preview.unitPrice)}</strong><small>pentru o brățară</small></span>
+            <span class="business-outcome"><span>Vinzi ${preview.sold} din ${preview.quantity}</span><strong class="${preview.profit < 0 ? 'is-loss' : ''}">Profit ${bani(preview.profit)}</strong></span>
+          </button>`;
+        }).join('')}</div>
+      </section>`).join('')}
+    </div>`}
+    <p class="fine business-fine"><strong>De reținut:</strong> venitul este suma încasată. Profitul este ce rămâne după ce scazi costul tuturor materialelor, inclusiv al brățărilor nevândute.</p>
   </section>`;
 }

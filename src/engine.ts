@@ -821,7 +821,8 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       record(n, "Materiale microafacere", -cost, "business");
       record(n, "Venit microafacere", revenue, "business");
       decide(n, "business", `${action.quantity}x${action.unitPrice}`, cost);
-      return yes(n, `Ai vândut ${sold}; profit ${profit} bani.`);
+      const resultMoney = new Intl.NumberFormat('ro-RO', {maximumFractionDigits: 2}).format(Math.abs(profit) / 100);
+      return yes(n, `Ai vândut ${sold} ${sold === 1 ? 'brățară' : 'brățări'}. ${profit < 0 ? 'Pierdere' : 'Profit'}: ${resultMoney} lei.`);
     }
     case "recovery": {
       if (state.mode !== "free")

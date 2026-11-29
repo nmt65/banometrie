@@ -1015,7 +1015,7 @@ body:has(.android-game) select {
 }
 
 .bank-room {
-  background-image: url('/painted/bank.png');
+  background-image: url('/painted/bank-empty-v2.png');
   background-size: cover;
   background-position: center;
 }

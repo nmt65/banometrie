@@ -1,16 +1,90 @@
 [
- {"id":"avatar-0","speaker":"Personajul 1","voice":"Leda","text":"Hei! Până vineri, vreau să-mi ajungă banii și să fac ceva care mă bucură. Hai să alegem cu grijă!"},
- {"id":"avatar-1","speaker":"Personajul 2","voice":"Achird","text":"Salut! Am o săptămână întreagă să învăț cum îmi organizez banii. Încep cu un plan, apoi văd ce îmi permit."},
- {"id":"avatar-2","speaker":"Personajul 3","voice":"Zephyr","text":"Eu vreau să încerc atelierul de brățări! Întâi calculez materialele, apoi aleg un preț. Profitul nu este tot ce încasez."},
- {"id":"avatar-3","speaker":"Personajul 4","voice":"Puck","text":"Am văzut ceva super în magazin! Dar pot să aștept până mâine. Poate descopăr că altceva contează mai mult."},
- {"id":"avatar-4","speaker":"Personajul 5","voice":"Aoede","text":"Îmi place să am un plan de rezervă. Pun puțin deoparte azi, ca să nu mă panichez dacă apare ceva neașteptat."},
- {"id":"avatar-5","speaker":"Personajul 6","voice":"Fenrir","text":"Hai să vedem cât putem economisi până vineri! Nu trebuie să renunțăm la toate distracțiile, ci să alegem ce merită pentru noi."},
- {"id":"home","speaker":"Mara","voice":"Sulafat","text":"Bună dimineața! În buget, separăm întâi nevoile și rezerva. Ce rămâne poate merge spre dorințe sau economii. Tu alegi, iar eu te ajut să înțelegi consecințele."},
- {"id":"school","speaker":"Profesoara","voice":"Kore","text":"Bine ai venit! Aici poți exersa fără teama de a greși. Citește situația, alege un răspuns și descoperă explicația. Fiecare alegere este o ocazie să înveți."},
- {"id":"bank","speaker":"Consilierul bancar","voice":"Charon","text":"Un depozit înseamnă bani puși deoparte pentru o perioadă. În joc, dobânda se acordă la scadență. Dacă retragi mai devreme, primești suma depusă, fără dobândă. Verifică mereu condițiile."},
- {"id":"market","speaker":"Vânzătoarea","voice":"Callirrhoe","text":"Bun venit! Compară cantitatea și prețul, nu doar eticheta cu reducere. Un coș bun îți acoperă nevoile și îți respectă bugetul. Cel mai ieftin lucru nu este mereu cel mai potrivit."},
- {"id":"clothes","speaker":"Stilista","voice":"Autonoe","text":"Poți proba fără să cumperi. Înainte să alegi, verifică banii disponibili după hrană și rezervă. Dacă nu ești sigur, pune dorința pe lista pentru mâine."},
- {"id":"cinema","speaker":"Casierul","voice":"Algieba","text":"O seară la film poate să merite! Gândește-te însă la ce altceva ai putea face cu aceiași bani. Asta înseamnă cost de oportunitate: alegând ceva, renunți la altă posibilitate."},
- {"id":"friday","speaker":"Naratorul","voice":"Schedar","text":"E vineri! Privește ce ai câștigat, ce ai cheltuit și ce ai învățat. Nu căutăm o săptămână perfectă. Căutăm o idee bună pe care s-o folosim data viitoare."},
- {"id":"business","speaker":"Mentorul atelierului","voice":"Sadaltager","text":"În atelier, venitul este suma încasată, iar profitul rămâne după costuri. Un preț mare poate reduce numărul de clienți. Încearcă, compară și vezi ce ai schimba la următoarea rundă."}
+  {
+    "id": "avatar-0",
+    "speaker": "Personajul 1",
+    "voice": "Leda",
+    "text": "Hei! Până vineri, vreau să-mi ajungă banii și să fac ceva care mă bucură. Hai să alegem cu grijă!"
+  },
+  {
+    "id": "avatar-1",
+    "speaker": "Personajul 2",
+    "voice": "Orus",
+    "text": "Salut! Am o săptămână întreagă să învăț cum îmi organizez banii. Încep cu un plan, apoi văd ce îmi permit.",
+    "delivery": "Voce masculină tânără, timbru mediu-grav, relaxat și clar."
+  },
+  {
+    "id": "avatar-2",
+    "speaker": "Personajul 3",
+    "voice": "Zephyr",
+    "text": "Eu vreau să încerc atelierul de brățări! Întâi calculez materialele, apoi aleg un preț. Profitul nu este tot ce încasez."
+  },
+  {
+    "id": "avatar-3",
+    "speaker": "Personajul 4",
+    "voice": "Alnilam",
+    "text": "Am văzut ceva super în magazin! Dar pot să aștept până mâine. Poate descopăr că altceva contează mai mult.",
+    "delivery": "Voce masculină tânără, naturală, sigură și prietenoasă."
+  },
+  {
+    "id": "avatar-4",
+    "speaker": "Personajul 5",
+    "voice": "Aoede",
+    "text": "Îmi place să am un plan de rezervă. Pun puțin deoparte azi, ca să nu mă panichez dacă apare ceva neașteptat."
+  },
+  {
+    "id": "avatar-5",
+    "speaker": "Personajul 6",
+    "voice": "Algenib",
+    "text": "Hai să vedem cât putem economisi până vineri! Nu trebuie să renunțăm la toate distracțiile, ci să alegem ce merită pentru noi.",
+    "delivery": "Voce masculină tânără, timbru grav, cald, fără exagerare."
+  },
+  {
+    "id": "home",
+    "speaker": "Mara",
+    "voice": "Sulafat",
+    "text": "Bună dimineața! În buget, separăm întâi nevoile și rezerva. Ce rămâne poate merge spre dorințe sau economii. Tu alegi, iar eu te ajut să înțelegi consecințele."
+  },
+  {
+    "id": "school",
+    "speaker": "Profesoara",
+    "voice": "Kore",
+    "text": "Bine ai venit! Aici poți exersa fără teama de a greși. Citește situația, alege un răspuns și descoperă explicația. Fiecare alegere este o ocazie să înveți."
+  },
+  {
+    "id": "bank",
+    "speaker": "Consilierul bancar",
+    "voice": "Charon",
+    "text": "Un depozit înseamnă bani puși deoparte pentru o perioadă. În joc, dobânda se acordă la scadență. Dacă retragi mai devreme, primești suma depusă, fără dobândă. Verifică mereu condițiile."
+  },
+  {
+    "id": "market",
+    "speaker": "Vânzătoarea",
+    "voice": "Callirrhoe",
+    "text": "Bun venit! Compară cantitatea și prețul, nu doar eticheta cu reducere. Un coș bun îți acoperă nevoile și îți respectă bugetul. Cel mai ieftin lucru nu este mereu cel mai potrivit."
+  },
+  {
+    "id": "clothes",
+    "speaker": "Stilistul",
+    "voice": "Rasalgethi",
+    "text": "Poți proba fără să cumperi. Înainte să alegi, verifică banii disponibili după hrană și rezervă. Dacă nu ești sigur, pune dorința pe lista pentru mâine.",
+    "delivery": "Voce de bărbat adult, calm, prietenos și expresiv."
+  },
+  {
+    "id": "cinema",
+    "speaker": "Casierul",
+    "voice": "Algieba",
+    "text": "O seară la film poate să merite! Gândește-te însă la ce altceva ai putea face cu aceiași bani. Asta înseamnă cost de oportunitate: alegând ceva, renunți la altă posibilitate."
+  },
+  {
+    "id": "friday",
+    "speaker": "Naratorul",
+    "voice": "Schedar",
+    "text": "E vineri! Privește ce ai câștigat, ce ai cheltuit și ce ai învățat. Nu căutăm o săptămână perfectă. Căutăm o idee bună pe care s-o folosim data viitoare."
+  },
+  {
+    "id": "business",
+    "speaker": "Mentorul atelierului",
+    "voice": "Sadaltager",
+    "text": "În atelier, venitul este suma încasată, iar profitul rămâne după costuri. Un preț mare poate reduce numărul de clienți. Încearcă, compară și vezi ce ai schimba la următoarea rundă."
+  }
 ]

@@ -56,7 +56,7 @@ Un singur oraș și sezon; următoarele săptămâni reutilizează locațiile ș
 
 ## Voci și acces fără cont
 
-Butonul „Joacă fără cont” începe aventura locală. Sunt disponibile 12 înregistrări Gemini în română: șase avatare și șase personaje din locații, cu transcript și redare la cerere. Raportul și atelierul au replici text suplimentare; vocile lor nu au fost încă generate. Vezi `docs/VOICES.md`. Configurarea Resend/Supabase este amânată; modul local este independent de aceasta.
+Butonul „Joacă fără cont” începe aventura locală. Sunt disponibile 14 înregistrări Gemini în română, cu transcriere. Vocile personajelor pornesc automat la intrare, iar alegerea unui avatar redă mostra sa. Vocile băieților și a stilistului sunt masculine; butonul „Ascultă” a fost eliminat. Vezi `docs/VOICES.md`. Configurarea Resend/Supabase este amânată; modul local este independent de aceasta.
 
 ## Conversații și activități
 
