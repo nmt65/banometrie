@@ -1,4 +1,18 @@
-const CACHE="pana-vineri-2147b84525f5f2e5";const ASSETS=["./","./assets/index-Cpbchd-F.js","./assets/index-Dta4CNuR.css","./favicon.svg","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./index.html","./inspiratie.png","./manifest.webmanifest","./painted/avatars.png","./painted/bank-empty-v2.png","./painted/bank.png","./painted/heroine.png","./painted/interiors.png","./painted/npc-dialogue.png","./painted/town-landscape.png","./painted/town.png","./painted/walk-0.png","./painted/walk-1.png","./painted/walk-2.png","./painted/walk-3.png","./painted/walk-4.png","./painted/walk-5.png","./painted/welcome.png","./painted/world-avatars.png","./voices/avatar-0.mp3","./voices/avatar-1-male-v2.mp3","./voices/avatar-1.mp3","./voices/avatar-2.mp3","./voices/avatar-3-male-v2.mp3","./voices/avatar-3.mp3","./voices/avatar-4.mp3","./voices/avatar-5-male-v2.mp3","./voices/avatar-5.mp3","./voices/bank.mp3","./voices/business.mp3","./voices/cinema.mp3","./voices/clothes-male-v2.mp3","./voices/clothes.mp3","./voices/friday.mp3","./voices/home.mp3","./voices/market.mp3","./voices/school.mp3","./voices/unlock-silence.wav"];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pana-vineri-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;event.respondWith(caches.open(CACHE).then(cache=>cache.match(event.request,{ignoreVary:true})).then(hit=>hit||fetch(event.request)));});
+const TARGET = "https://banometrie.howeconomicsworks.com/";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith("pana-vineri-")).map(key => caches.delete(key)));
+    await self.clients.claim();
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const refreshUrl = self.registration.scope + "?legacy-refresh=" + Date.now();
+    for (const client of clients) {
+      if (client.url.startsWith(self.registration.scope)) void client.navigate(refreshUrl).catch(() => {});
+    }
+  })());
+});
+self.addEventListener("fetch", event => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(fetch(new Request(event.request, { cache: "no-store" })).catch(() => Response.redirect(TARGET, 302)));
+});

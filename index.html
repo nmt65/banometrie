@@ -1,3 +1,35 @@
-<!doctype html><html lang="ro"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#8d623f"><meta name="description" content="Cinci zile, un oraș și alegerile tale. Un joc de educație financiară, gratuit și fără cont."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Până Vineri — mica ta aventură</title><link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-title" content="Până Vineri"><link rel="manifest" href="./manifest.webmanifest">  <script type="module" crossorigin src="./assets/index-Cpbchd-F.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Dta4CNuR.css">
-</head><body><div id="app"><div class="loading">Pregătim orașul…</div></div><div id="announcer" role="status" aria-live="polite"></div></body></html>
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Banometrie s-a mutat</title>
+  <style>body{font:18px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center;margin:0;background:#fffaf0;color:#10233f}main{max-width:34rem;padding:2rem;text-align:center}a{color:#ad6500}</style>
+</head>
+<body>
+  <main><p>Banometrie s-a mutat. Îți transferăm progresul păstrat pe acest dispozitiv…</p><noscript><a href="https://banometrie.howeconomicsworks.com/">Continuă pe noua adresă</a></noscript></main>
+  <script>
+    (() => {
+      const destination = "https://banometrie.howeconomicsworks.com/";
+      const maxLength = 512000;
+      try {
+        const rawSave = localStorage.getItem("pana-vineri-v1");
+        if (!rawSave) return location.replace(destination);
+        const payload = { save: JSON.parse(rawSave) };
+        const seed = localStorage.getItem("pv-question-seed");
+        if (seed && seed.length <= 128 && !/[\u0000-\u001f\u007f]/.test(seed)) payload.seed = seed;
+        const rawAssessments = localStorage.getItem("pv-assessments");
+        if (rawAssessments !== null) {
+          try { payload.assessments = JSON.parse(rawAssessments); } catch {}
+        }
+        const encoded = encodeURIComponent(JSON.stringify(payload));
+        location.replace(encoded.length <= maxLength ? destination + "#pv-transfer=" + encoded : destination);
+      } catch {
+        location.replace(destination);
+      }
+    })();
+  </script>
+</body>
+</html>
