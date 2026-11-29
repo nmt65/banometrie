@@ -123,6 +123,16 @@ test('nota bună aduce o singură recompensă de la părinți și rămâne salva
   expect(state.history.filter((entry: { label: string }) => entry.label.startsWith('Recompensă părinți'))).toHaveLength(1);
   await openMapPlace(page, 'home');
   await expect(dialog(page).locator('.parent-grade-note')).toContainText('5 lei');
+  await openMissions(page);
+  await dialog(page).locator('button.mission[data-place="school"]').click();
+  await dialog(page).locator('[data-challenge="catalog"]').click();
+  await expect(dialog(page)).toHaveAccessibleName('Catalogul meu');
+  await expect(dialog(page).locator('.catalog-summary>div').last()).toContainText('5 lei');
+  await expect(dialog(page).locator('tbody tr')).toHaveCount(1);
+  await expect(dialog(page).locator('tbody tr')).toContainText('10/10');
+  await dialog(page).getByRole('button', { name: 'Înapoi la școală' }).click();
+  await expect(dialog(page)).toHaveAccessibleName('Școala');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!).balance)).toBe(30800);
 });
 
 test('misiunea fulger nu întrerupe drumul către clădire', async ({ page }) => {

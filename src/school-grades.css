@@ -7,3 +7,32 @@
 .school-grade-book li { display:grid; grid-template-columns:70px 54px minmax(0,1fr); align-items:center; gap:10px; padding:12px 14px; background:#fffaf0; font-size:14px; }
 .school-grade-book li+li { border-top:1px solid #e5d5b8; }
 .school-grade-book li>strong { font-size:18px; color:#36563e; }
+.school-catalog>p { font-size:15px; }
+.catalog-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:18px 0 24px; }
+.catalog-summary>div { padding:14px 10px; border:1px solid #dec8a6; border-radius:14px; background:#fffaf0; text-align:center; }
+.catalog-summary span { display:block; font-size:12px; line-height:1.4; color:#725d4b; }
+.catalog-summary strong { display:block; margin-top:7px; font-size:24px; color:#36563e; }
+.catalog-week { margin:22px 0; }
+.catalog-week h3 { font-size:20px; }
+.catalog-week table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:15px; background:#fffaf0; }
+.catalog-week th,.catalog-week td { padding:12px 10px; text-align:left; border-bottom:1px solid #e5d5b8; overflow-wrap:anywhere; }
+.catalog-week th { background:#efdfbd; font-size:12px; color:#634b35; }
+.catalog-week th:first-child { width:35%; }
+.catalog-week th:nth-child(2) { width:25%; }
+.catalog-week td small { display:block; margin-top:4px; color:#725d4b; font-size:12px; }
+.catalog-grade { display:inline-block; padding:7px 10px; border-radius:10px; background:#f5e6c7; white-space:nowrap; }
+.catalog-grade.is-good { background:#e0efd1; color:#31513b; }
+.catalog-empty { padding:22px; margin:18px 0; border:1px dashed #d3b683; border-radius:16px; background:#fffaf0; }
+.catalog-empty p { margin-bottom:0; }
+.school-catalog .sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (orientation:landscape) and (max-height:500px) {
+  .school-catalog>p:first-child { display:none; }
+  .catalog-summary { margin:0 0 12px; gap:8px; }
+  .catalog-summary>div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; text-align:left; }
+  .catalog-summary span { font-size:10px; }
+  .catalog-summary strong { flex-shrink:0; margin:0; font-size:19px; }
+  .catalog-week { margin:12px 0; }
+  .catalog-week h3 { margin:0 0 8px; font-size:17px; }
+  .catalog-week th,.catalog-week td { padding:8px 10px; }
+  .catalog-grade { padding:5px 8px; }
+}
