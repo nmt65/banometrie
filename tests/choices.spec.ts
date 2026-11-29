@@ -67,3 +67,42 @@ test('telefonul compact confirmă cumpărăturile și invitația nu plătește c
  await page.reload();await page.locator('[data-action="continue"]').click();
  expect((await saved(page)).onlineOrders).toHaveLength(1);expect((await saved(page)).balance).toBe(before-1200);
 });
+
+test('telefonul rămâne peste hartă fără să blocheze meniul, banii sau mersul',async({page})=>{
+ await page.setViewportSize({width:844,height:390});await start(page);await menu(page,'phone');
+ await expect(dlg(page)).toHaveAttribute('aria-modal','false');
+ await expect(page.locator('.android-game')).not.toHaveAttribute('inert','');
+ const hero=page.locator('.painted-hero');const before=await hero.evaluate(el=>(el as HTMLElement).style.left);
+ await page.keyboard.down('d');await page.waitForTimeout(300);await page.keyboard.up('d');
+ expect(await hero.evaluate(el=>(el as HTMLElement).style.left)).not.toBe(before);
+ await page.locator('.money-pill').click();await expect(dlg(page)).toHaveAccessibleName('Banii tăi, pe înțeles');
+ await menu(page,'phone');await page.locator('.android-menu').click();
+ await expect(dlg(page)).toHaveAccessibleName('Pauză de explorare');
+ await expect(page.locator('.phone-device')).toHaveCount(0);
+});
+
+test('motorul mașinii produce semnal audio și setarea de oprire se păstrează',async({page})=>{
+ const audioErrors:string[]=[];page.on('pageerror',error=>audioErrors.push(error.message));
+ await page.addInitScript(()=>{
+  const root=window as typeof window & {rideMeters?:AnalyserNode[]};root.rideMeters=[];
+  if(typeof AudioNode==='undefined')return;
+  const original=AudioNode.prototype.connect;
+  AudioNode.prototype.connect=function(...args:Parameters<AudioNode['connect']>){
+   if(args[0]===this.context.destination){const meter=this.context.createAnalyser();meter.fftSize=2048;Reflect.apply(original,this,[meter]);Reflect.apply(original,meter,[this.context.destination]);root.rideMeters!.push(meter);return args[0];}
+   return Reflect.apply(original,this,args);
+  } as typeof AudioNode.prototype.connect;
+ });
+ await start(page);await menu(page,'settings');await page.locator('#voices').uncheck();await expect(page.locator('#car-sound')).toBeChecked();await close(page);
+ await page.locator('.building-entry[data-place="bank"]').click();
+ await page.evaluate(()=>{(window as typeof window & {rideMeters:AnalyserNode[]}).rideMeters=[];});
+ await dlg(page).locator('[data-action="ride-confirm"][data-provider="bolt"]').click();
+ await expect(page.locator('.ride-car')).toHaveAttribute('data-phase','driving',{timeout:11000});
+ const rms=await page.evaluate(async()=>{let peak=0;for(let i=0;i<6;i++){for(const meter of (window as typeof window & {rideMeters:AnalyserNode[]}).rideMeters){const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data);peak=Math.max(peak,Math.sqrt(data.reduce((sum,n)=>sum+n*n,0)/data.length));}await new Promise(resolve=>setTimeout(resolve,50));}return peak;});
+ const supportsAudio=await page.evaluate(()=>typeof window.AudioContext==='function'||typeof (window as typeof window & {webkitAudioContext?:unknown}).webkitAudioContext==='function');
+ if(supportsAudio){expect(rms).toBeGreaterThan(0.003);expect(rms).toBeLessThan(0.08);}else{expect(rms).toBe(0);test.info().annotations.push({type:'capability',description:'Web Audio absent in this browser runner; verified graceful silent fallback and settings instead.'});}
+ await expect(dlg(page)).toHaveAccessibleName('Banca virtuală',{timeout:12000});
+ await menu(page,'settings');await page.locator('#car-sound').uncheck();
+ expect(await page.evaluate(()=>localStorage.getItem('pv-car-sound'))).toBe('off');
+ await page.reload();await page.locator('[data-action="continue"]').click();await menu(page,'settings');
+ await expect(page.locator('#car-sound')).not.toBeChecked();expect(audioErrors).toEqual([]);
+});

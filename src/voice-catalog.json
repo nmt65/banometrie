@@ -1,42 +1,45 @@
 [
   {
     "id": "avatar-0",
-    "speaker": "Personajul 1",
+    "speaker": "Irina",
     "voice": "Leda",
-    "text": "Hei! Până vineri, vreau să-mi ajungă banii și să fac ceva care mă bucură. Hai să alegem cu grijă!"
+    "text": "Bună, sunt Irina! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce feminină tânără, naturală, caldă și prietenoasă."
   },
   {
     "id": "avatar-1",
-    "speaker": "Personajul 2",
+    "speaker": "Luca",
     "voice": "Orus",
-    "text": "Salut! Am o săptămână întreagă să învăț cum îmi organizez banii. Încep cu un plan, apoi văd ce îmi permit.",
-    "delivery": "Voce masculină tânără, timbru mediu-grav, relaxat și clar."
+    "text": "Bună, sunt Luca! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce masculină tânără, timbru mediu-grav, natural și prietenos."
   },
   {
     "id": "avatar-2",
-    "speaker": "Personajul 3",
+    "speaker": "Amira",
     "voice": "Zephyr",
-    "text": "Eu vreau să încerc atelierul de brățări! Întâi calculez materialele, apoi aleg un preț. Profitul nu este tot ce încasez."
+    "text": "Bună, sunt Amira! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce feminină tânără, naturală, caldă și prietenoasă."
   },
   {
     "id": "avatar-3",
-    "speaker": "Personajul 4",
+    "speaker": "Radu",
     "voice": "Alnilam",
-    "text": "Am văzut ceva super în magazin! Dar pot să aștept până mâine. Poate descopăr că altceva contează mai mult.",
-    "delivery": "Voce masculină tânără, naturală, sigură și prietenoasă."
+    "text": "Bună, sunt Radu! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce masculină tânără, timbru mediu-grav, natural și prietenos."
   },
   {
     "id": "avatar-4",
-    "speaker": "Personajul 5",
+    "speaker": "Ilinca",
     "voice": "Aoede",
-    "text": "Îmi place să am un plan de rezervă. Pun puțin deoparte azi, ca să nu mă panichez dacă apare ceva neașteptat."
+    "text": "Bună, sunt Ilinca! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce feminină tânără, naturală, caldă și prietenoasă."
   },
   {
     "id": "avatar-5",
-    "speaker": "Personajul 6",
+    "speaker": "Tudor",
     "voice": "Algenib",
-    "text": "Hai să vedem cât putem economisi până vineri! Nu trebuie să renunțăm la toate distracțiile, ci să alegem ce merită pentru noi.",
-    "delivery": "Voce masculină tânără, timbru grav, cald, fără exagerare."
+    "text": "Bună, sunt Tudor! Ești pregătit să înveți cum să-ți gestionezi banii ca adolescent? Hai să începem!",
+    "delivery": "Voce masculină tânără, timbru mediu-grav, natural și prietenos."
   },
   {
     "id": "home",

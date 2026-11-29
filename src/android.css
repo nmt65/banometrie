@@ -1248,3 +1248,7 @@ body:has(.android-game) select {
  .android-quest{top:14px;left:50%;max-width:280px;transform:translateX(-50%)}
  .android-menu{top:84px}
 }
+
+.avatar-roster>button{display:grid;grid-template-rows:minmax(0,1fr) 16px;aspect-ratio:.82;gap:2px}
+.avatar-roster>button>.painted-avatar{height:100%;width:auto;max-width:100%;min-height:0;aspect-ratio:1;justify-self:center}
+.avatar-choice-name{display:block;min-width:0;color:#59382f;font-size:11px;font-weight:800;line-height:16px;white-space:nowrap;text-align:center}

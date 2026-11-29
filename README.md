@@ -72,8 +72,10 @@ Jocul este conceput exclusiv pentru orientare orizontală. În browser, pe un di
 
 ## Telefon și transport
 
-Telefonul din partea de jos a hărții conține mesaje fictive, curse Bolt/Uber simulate, patru produse online, istoricul cheltuielilor și exerciții de siguranță. Invitația sau afișarea unui preț nu cheltuie bani. Fiecare cursă și cumpărătură cere confirmare; nevoile și rezerva sunt protejate. Mersul manual cu WASD/joystick rămâne gratuit.
+Telefonul din partea de jos a hărții conține mesaje fictive, curse Bolt/Uber simulate, patru produse online, istoricul cheltuielilor și exerciții de siguranță. Invitația sau afișarea unui preț nu cheltuie bani. Fiecare cursă și cumpărătură cere confirmare; nevoile și rezerva sunt protejate. Mersul manual cu WASD/joystick rămâne gratuit. Telefonul permite folosirea meniului și a comenzilor orașului cât timp este deschis. Sunetele mașinii pot fi oprite separat din Setări.
 
 ## Publicare
 
 Adresa principală: https://banometrie.howeconomicsworks.com/ . Vercel găzduiește distribuția statică; aliasurile vercel.app redirecționează spre adresa principală. DNS-ul este administrat manual de proprietarul domeniului. Nu se lansează manual workflow-uri GitHub.
+
+Pe iPhone oferta de instalare apare la prima deschidere; comanda sistemului „Adaugă pe ecranul principal” trebuie confirmată din Safari. iOS nu oferă paginii un apel pentru deschiderea automată a acestei comenzi.

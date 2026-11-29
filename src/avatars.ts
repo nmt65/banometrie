@@ -1,3 +1,6 @@
+export const AVATAR_NAMES = ['Irina','Luca','Amira','Radu','Ilinca','Tudor'] as const;
+export const avatarName = (style: number) => AVATAR_NAMES[Math.max(0,Math.min(5,Math.trunc(Number(style)||0)))];
+
 export type PaintedAvatarProfile = {
   style: number;
   shirt: string;

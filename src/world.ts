@@ -1,4 +1,5 @@
 import "./ride-world.css";
+import {getSharedRideAudio} from "./ride-audio";
 import type {PlaceId, RideProvider} from "./transport";
 export type {PlaceId, RideProvider} from "./transport";
 
@@ -11,6 +12,7 @@ export type WorldOptions = {
   reducedMotion: boolean;
   heroUrl?: string;
   initialPlace?: PlaceId;
+  carSound?: boolean;
 };
 
 export type WorldController = (() => void) & {
@@ -30,6 +32,11 @@ const WALK_FRAME_WIDTH = 418;
 const WALK_FRAME_HEIGHT = 627;
 const WALK_FRAME_COUNT = 6;
 const BOARDING_DURATION_MS = 650;
+const AUDIBLE_ARRIVAL_TAIL_MS = 400;
+
+export function rideArrivalDelay(carSound: boolean, reducedMotion: boolean) {
+  return carSound && !reducedMotion ? AUDIBLE_ARRIVAL_TAIL_MS : 0;
+}
 
 // Navigation coordinates are measured in the original 1672 x 941 painting.
 // Converting them here (rather than estimating percentages in several files)
@@ -424,6 +431,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
 
   const abort = new AbortController();
   const { signal } = abort;
+  const carAudio = getSharedRideAudio();
   const joystick = root.querySelector<HTMLElement>("#joystick");
   const knob = joystick?.querySelector<HTMLElement>(".joystick-knob");
   const interact = root.querySelector<HTMLButtonElement>("#interact-nearby");
@@ -652,7 +660,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
 
   const keyboardEligible = () => {
     if (riding) return false;
-    if (document.querySelector('[role="dialog"], .modal-backdrop')) return false;
+    if (document.querySelector('[role="dialog"][aria-modal="true"], .modal-backdrop:not(.phone-overlay)')) return false;
     if (root.closest("[inert]") || viewport.closest("[inert]")) return false;
     const active = document.activeElement;
     if (!(active instanceof HTMLElement)) return true;
@@ -777,23 +785,32 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
   }, { signal });
 
   const finishRide = (place: PlaceId, onArrive?: () => void) => {
+    if (options.carSound !== false) carAudio.phase("arrival");
     placeCar(places[place]);
     setPosition(places[place]);
-    riding = false;
     car.dataset.phase = "parked";
     hero.style.visibility = "";
     hero.classList.remove("is-boarding-ride");
     cameraFocus = null;
     root.classList.remove("is-ride-active");
     root.classList.remove("is-ride-boarding");
-    movementNotified = false;
     updateCamera();
     updateNearby();
-    onArrive?.();
+    const completeArrival = () => {
+      enterTimer = 0;
+      riding = false;
+      movementNotified = false;
+      updateNearby();
+      onArrive?.();
+    };
+    const arrivalDelay = rideArrivalDelay(options.carSound !== false, options.reducedMotion);
+    if (arrivalDelay) enterTimer = window.setTimeout(completeArrival, arrivalDelay);
+    else completeArrival();
   };
 
   const rideTo = (place: PlaceId, provider: RideProvider, onArrive: () => void) => {
     if (riding || !(place in places)) return;
+    if (options.carSound !== false) carAudio.start();
     releaseControls();
     stopRoute();
     riding = true;
@@ -862,6 +879,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
     };
 
     const beginDriving = () => {
+      if (options.carSound !== false) carAudio.phase("driving");
       hero.style.visibility = "hidden";
       hero.classList.remove("is-boarding-ride");
       root.classList.remove("is-ride-boarding");
@@ -871,6 +889,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
     };
 
     const beginBoarding = () => {
+      if (options.carSound !== false) carAudio.phase("boarding");
       placeCar(passengerPosition);
       cameraFocus = passengerPosition;
       updateCamera();
@@ -904,6 +923,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
   const canEnter = (place: PlaceId) => !riding && distance(position, places[place]) <= INTERACT_RADIUS;
 
   const cleanup = (() => {
+    carAudio.stop(true);
     abort.abort();
     resizeObserver.disconnect();
     stopRoute();

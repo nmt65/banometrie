@@ -30,18 +30,5 @@
         }
       ]
     }
-  ],
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<alias>.*)\\.vercel\\.app"
-        }
-      ],
-      "destination": "https://banometrie.howeconomicsworks.com/:path*",
-      "permanent": true
-    }
   ]
 }

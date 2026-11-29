@@ -62,3 +62,10 @@ test('contul este opțional și formularul nu trimite date când câmpurile sunt
   await page.locator('[data-action="create"]').click();
   await expect(page.locator('#nickname')).toBeVisible();
 });
+
+test('oferta de instalare apare la prima deschidere pe iPhone și poate fi închisă',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{get:()=> 'iPhone'}));
+ await page.goto('/');await expect(page.locator('.install-welcome')).toBeVisible();
+ await expect(page.locator('.install-welcome')).toContainText('Adaugă pe ecranul principal');
+ await page.locator('[data-action="install-dismiss"]').click();await page.reload();await expect(page.locator('.install-welcome')).toHaveCount(0);
+});

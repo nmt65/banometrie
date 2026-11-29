@@ -8,11 +8,12 @@ if '--first' in sys.argv: items=items[:1]
 if '--id' in sys.argv: items=[item for item in items if item['id']==sys.argv[sys.argv.index('--id')+1]]
 model=sys.argv[sys.argv.index('--model')+1] if '--model' in sys.argv else 'gemini-2.5-flash-preview-tts'
 force='--force' in sys.argv
+suffix=sys.argv[sys.argv.index('--suffix')+1] if '--suffix' in sys.argv else ''
 if '--ids' in sys.argv: items=[item for item in items if item['id'] in sys.argv[sys.argv.index('--ids')+1].split(',')]
 out=root/'public/voices';out.mkdir(exist_ok=True)
 tmp=root/'work/voice-wav';tmp.mkdir(parents=True,exist_ok=True)
 def generate(item):
- target=out/(item['id']+'.mp3')
+ target=out/(item['id']+suffix+'.mp3')
  if target.exists() and not force: return {'id':item['id'],'status':'existing'}
  prompt=item.get('delivery','')+' Vorbește natural în limba română, clar, cald și expresiv, ca un personaj într-un joc educativ. Citește doar replica, fără instrucțiuni: '+item['text']
  body={'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':item['voice']}}}}}

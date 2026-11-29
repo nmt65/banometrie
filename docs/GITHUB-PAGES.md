@@ -1,9 +1,10 @@
 # Publicarea jocului
 
-Sursa jocului: https://github.com/nmt65/banometrie, ramura main.
-Versiunea construită este pe ramura gh-pages; GitHub Pages citește rădăcina acesteia, cu fișier .nojekyll.
-Adresa: https://nmt65.github.io/banometrie/
+Sursa: https://github.com/nmt65/banometrie, ramura main.
+Adresa principală: https://banometrie.howeconomicsworks.com/ .
 
-GitHub Actions a refuzat pornirea din cauza unei probleme de facturare a contului GitHub. Am configurat publicarea directă din gh-pages și solicitat construirea Pages separat. Workflow-ul din surse poate fi reutilizat după rezolvarea contului.
+Vercel construiește și publică automat după push pe main. Verifică npm test, npm run build și scenariile relevante de browser înainte de publicare. DNS-ul este administrat de proprietar. Aliasul banometrie-seven.vercel.app redirecționează către adresa principală.
 
-Pentru actualizare: npm ci, npm test, npm run build; publică întregul director dist pe gh-pages. Testele de browser se rulează cu npm run test:e2e după instalarea Chromium pentru Playwright. Nu publica cheia Gemini sau parole SMTP.
+Vechea adresă https://nmt65.github.io/banometrie/ folosește ramura gh-pages numai pentru redirecționare și transferul salvării locale. Generator: node scripts/create-legacy-redirect.mjs. Publică numai index.html și sw.js generate, după ce importatorul de progres este disponibil pe Vercel; păstrează vechile resurse pentru clienții existenți. Nu porni manual workflow-uri GitHub.
+
+Cheile Gemini, Resend, parolele SMTP și fișierele .env nu se publică. Baza de date și e-mailurile nu sunt configurate în această etapă.

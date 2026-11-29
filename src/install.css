@@ -18,3 +18,7 @@
 .install-safari .btn { min-height:44px; margin:8px 0; white-space:normal; }
 .install-safari input { display:block; width:100%; min-width:0; min-height:44px; font-size:14px; }
 .install-safari p { font-size:14px; line-height:1.5; }
+
+.install-welcome{position:fixed;z-index:10000;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(370px,calc(100vw - 24px));display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:12px;border:1px solid #e1cba6;border-radius:18px;color:#56392e;background:#fff8e8;box-shadow:0 8px 30px #30211433}
+.install-welcome img{border-radius:11px;object-fit:cover}.install-welcome strong{font-size:14px;line-height:1.3;display:block}.install-welcome p{margin:5px 0 0;font-size:12px;line-height:1.4;color:#725d4b}.install-welcome>button{width:44px;height:44px;min-height:44px;font-size:24px}.install-welcome .btn{min-height:44px;margin-top:7px;padding:7px 13px;font-size:13px}
+.orientation-gate~.install-welcome{visibility:visible!important}

@@ -142,11 +142,11 @@ function messagesScreen(game: GameState, sessionKey: string, detail?: string): s
 
 function ridesScreen(): string {
   const destinations = (Object.keys(placeNames) as PlaceId[]).filter(place => place !== 'home');
-  return `<section class="phone-rides"><h3>Unde mergi?</h3><p>Alege destinația, apoi compară prețurile înainte să confirmi.</p><div class="phone-place-grid">${destinations.map(place => `<button data-action="ride-destination" data-place="${place}"><span>${place === 'cinema' ? '▣' : place === 'clothes' ? '♢' : place === 'school' ? '⌂' : place === 'bank' ? '▤' : '◉'}</span><strong>${placeNames[place]}</strong></button>`).join('')}</div></section>`;
+  return `<section class="phone-rides"><h3>Unde mergi?</h3><p>Alege destinația, apoi compară prețurile înainte să confirmi.</p><div class="phone-place-grid">${destinations.map(place => `<button data-action="ride-destination" data-place="${place}"><span class="phone-place-pin" aria-hidden="true"></span><strong>${placeNames[place]}</strong></button>`).join('')}</div></section>`;
 }
 
 function shopScreen(game: GameState): string {
-  return `<section class="phone-shop"><h3>Cumpărături online</h3><p>Produsele sunt fictive. Vezi efectul asupra banilor disponibili înainte de confirmare.</p><div class="phone-product-list">${ONLINE_PRODUCTS.map(product => `<article><span class="phone-product-art" aria-hidden="true">${product.id === 'ebook' ? 'Aa' : product.id === 'phone-case' ? '▯' : product.id === 'mobile-data' ? '≋' : '♫'}</span><span><strong>${esc(product.name)}</strong><small>${esc(product.description)}</small><em>${product.frequency === 'once' ? 'o singură dată' : 'o dată pe săptămână'}</em></span><span class="phone-product-buy"><b>${money(product.price)}</b><button data-action="online-review" data-product="${esc(product.id)}"${game.onlineOrders.some(order=>order.product===product.id&&(product.frequency==='once'||order.week===game.week))?' disabled':''}>${game.onlineOrders.some(order=>order.product===product.id&&(product.frequency==='once'||order.week===game.week))?'Cumpărat':'Verifică'}</button></span></article>`).join('')}</div><p class="phone-available">Disponibil după nevoi și rezervă <strong>${money(available(game))}</strong></p></section>`;
+  return `<section class="phone-shop"><h3>Cumpărături online</h3><p>Produsele sunt fictive. Vezi efectul asupra banilor disponibili înainte de confirmare.</p><div class="phone-product-list">${ONLINE_PRODUCTS.map(product => `<article><span class="phone-product-art phone-app-icon phone-app-icon--shop" aria-hidden="true"></span><span><strong>${esc(product.name)}</strong><small>${esc(product.description)}</small><em>${product.frequency === 'once' ? 'o singură dată' : 'o dată pe săptămână'}</em></span><span class="phone-product-buy"><b>${money(product.price)}</b><button data-action="online-review" data-product="${esc(product.id)}"${game.onlineOrders.some(order=>order.product===product.id&&(product.frequency==='once'||order.week===game.week))?' disabled':''}>${game.onlineOrders.some(order=>order.product===product.id&&(product.frequency==='once'||order.week===game.week))?'Cumpărat':'Verifică'}</button></span></article>`).join('')}</div><p class="phone-available">Disponibil după nevoi și rezervă <strong>${money(available(game))}</strong></p></section>`;
 }
 
 function expensesScreen(game: GameState): string {
@@ -165,10 +165,12 @@ function screenContent(game: GameState, screen: PhoneScreen, sessionKey: string,
 
 export function renderPhoneDevice(game: GameState, screen: PhoneScreen, sessionKey: string, detail?: string, contentOverride?: string): string {
   const unread = unreadInvites(game, sessionKey).length;
-  return `<section class="phone-device" aria-label="Telefonul meu virtual">
-    <div class="phone-status"><time>18:${String((game.day * 7) % 60).padStart(2, '0')}</time><span aria-hidden="true">● ◒ ▰</span></div>
-    <header class="phone-device__header"><button data-action="phone-app" data-app="home" aria-label="Ecranul principal">Până Vineri</button><span>${screen === 'home' ? 'Telefonul meu' : screen === 'messages' ? 'Mesaje' : screen === 'rides' ? 'Curse' : screen === 'shop' ? 'Online' : screen === 'safety' ? 'Siguranță' : 'Cheltuieli'}</span></header>
-    <div class="phone-device__content${contentOverride === undefined ? '' : ' phone-device__content--decision'}">${contentOverride ?? screenContent(game, screen, sessionKey, detail)}</div>
+  const completedToday = Number(game.schoolDays.includes(game.day)) + Number(game.fedDays.includes(game.day)) + Number(game.claimed.includes(`chore:${game.day}`));
+  const clock = ['08:00', '11:00', '15:00', '18:00'][completedToday] ?? '18:00';
+  return `<section class="phone-device phone-device--${screen}${contentOverride === undefined ? '' : ' phone-device--decision'}" aria-label="Telefonul meu virtual">
+    <div class="phone-status"><time>${clock}</time><span class="phone-status__indicators" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <header class="phone-device__header"><button data-action="phone-app" data-app="home" aria-label="Ecranul principal"><span aria-hidden="true">PV</span></button><strong>${screen === 'home' ? 'Până Vineri' : screen === 'messages' ? 'Mesaje' : screen === 'rides' ? 'Curse' : screen === 'shop' ? 'Online' : screen === 'safety' ? 'Siguranță' : 'Cheltuieli'}</strong></header>
+    <div class="phone-device__content phone-device__content--${screen}${contentOverride === undefined ? '' : ' phone-device__content--decision'}">${contentOverride ?? screenContent(game, screen, sessionKey, detail)}</div>
     <nav class="phone-tabs" aria-label="Aplicații telefon">${(['home', 'messages', 'rides', 'shop', 'expenses'] as PhoneScreen[]).map(item => `<button data-action="phone-app" data-app="${item}" class="${screen === item ? 'is-active' : ''}" aria-label="${item === 'home' ? 'Acasă' : item === 'messages' ? 'Mesaje' : item === 'rides' ? 'Curse' : item === 'shop' ? 'Online' : 'Cheltuieli'}">${icon(item === 'home' ? 'home' : item)}${item === 'messages' && unread ? `<i>${unread}</i>` : ''}</button>`).join('')}</nav>
     <div class="phone-home-indicator" aria-hidden="true"></div>
   </section>`;

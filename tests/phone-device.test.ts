@@ -61,7 +61,7 @@ describe('telefonul personal din joc', () => {
     state.balance = state.needs + state.reserve + 5_000;
     const offer = renderRideOffer(state, 'cinema');
     const phone = renderPhoneDevice(state, 'rides', 'aventura', '', offer);
-    expect(phone).toContain('class="phone-device"');
+    expect(phone).toContain('class="phone-device phone-device--rides phone-device--decision"');
     expect(phone).toContain('phone-device__content--decision');
     expect(phone).toContain('data-action="ride-confirm"');
     expect(phone).toContain('Confirmă Bolt, cost');

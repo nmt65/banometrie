@@ -57,3 +57,15 @@ export function installGuide(): string {
     : `<ol class="install-steps"><li><strong>Deschide meniul browserului.</strong><span>${android ? 'În Chrome, apasă cele trei puncte de lângă adresă.' : 'De obicei, butonul cu trei puncte de lângă adresă.'}</span></li><li><strong>Alege „Instalează aplicația” sau „Adaugă pe ecranul principal”.</strong><span>Confirmă opțiunea afișată de browser.</span></li><li><strong>Deschide noua pictogramă „Până Vineri”.</strong><span>Poți continua să joci și din browser.</span></li></ol>`;
   return `<section class="install-guide"><h3>Până Vineri, pe ecranul tău principal</h3><p>Deschizi jocul ca pe o aplicație, fără barele browserului. Nu ai nevoie de cont sau de App Store.</p>${steps}<button class="btn primary" data-action="close">Continui în browser</button></section>`;
 }
+
+export function dismissInstallWelcome(): void {
+  try { localStorage.setItem('pv-install-offer-dismissed','1'); } catch {}
+}
+
+export function installWelcome(): string {
+  if (isAppInstalled()) return '';
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if (!ios&&!/Android/.test(navigator.userAgent)) return '';
+  try { if(localStorage.getItem('pv-install-offer-dismissed')==='1') return ''; } catch {}
+  return `<aside class="install-welcome" data-install-callout aria-label="Instalarea aplicației"><img src="./icon-logo-v4-192.png" alt="" width="48" height="48"><div><strong>Până Vineri, pe ecranul principal</strong><p>${ios?'În Safari: Distribuie ↑ → Adaugă pe ecranul principal.':'Instalezi jocul și îl deschizi din propria pictogramă.'}</p>${ios?'':'<button class="btn primary" data-action="install">Instalează</button>'}</div><button data-action="install-dismiss" aria-label="Închide oferta de instalare">×</button></aside>`;
+}

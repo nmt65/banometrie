@@ -8,7 +8,7 @@ type VoiceEntry = {
   text: string;
 };
 
-const AUDIO_ASSETS: Record<string,string> = {"avatar-0": "./voices/avatar-0.mp3", "avatar-1": "./voices/avatar-1-male-v2.mp3", "avatar-2": "./voices/avatar-2.mp3", "avatar-3": "./voices/avatar-3-male-v2.mp3", "avatar-4": "./voices/avatar-4.mp3", "avatar-5": "./voices/avatar-5-male-v2.mp3", "home": "./voices/home.mp3", "school": "./voices/school.mp3", "bank": "./voices/bank.mp3", "market": "./voices/market.mp3", "clothes": "./voices/clothes-male-v2.mp3", "cinema": "./voices/cinema.mp3", "friday": "./voices/friday.mp3", "business": "./voices/business.mp3"};
+const AUDIO_ASSETS: Record<string,string> = {"avatar-0": "./voices/avatar-0-intro-v3.mp3", "avatar-1": "./voices/avatar-1-intro-v3.mp3", "avatar-2": "./voices/avatar-2-intro-v3.mp3", "avatar-3": "./voices/avatar-3-intro-v3.mp3", "avatar-4": "./voices/avatar-4-intro-v3.mp3", "avatar-5": "./voices/avatar-5-intro-v3.mp3", "home": "./voices/home.mp3", "school": "./voices/school.mp3", "bank": "./voices/bank.mp3", "market": "./voices/market.mp3", "clothes": "./voices/clothes-male-v2.mp3", "cinema": "./voices/cinema.mp3", "friday": "./voices/friday.mp3", "business": "./voices/business.mp3"};
 
 const STORAGE_KEY = "pv-voices";
 const voices = new Map(
