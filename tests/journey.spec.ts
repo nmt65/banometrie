@@ -328,8 +328,8 @@ test('telefonul cere orientare peisaj, apoi interfața încape fără derulare o
   await expectNoHorizontalOverflow();
   await page.waitForTimeout(250);
   await page.screenshot({ path: 'test-results/demo-mobile-creator.png' });
-  await page.getByRole('button', { name: 'Personajul 4', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Personajul 4', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Alege Radu', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Alege Radu', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Original', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Pseudonim').fill('Măr');
   await page.getByRole('button', { name: /Acesta sunt eu/ }).click();
