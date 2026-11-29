@@ -83,22 +83,22 @@ body:has(.android-game) .dialog.dialog.dialog:has(.phone-device)>.dialog-content
  body:has(.phone-overlay) .android-actions{right:474px}
 }
 
-/* The movement pad is intentionally twice the former rendered diameter on
+/* The movement pad is moderately enlarged (about 1.4x the original diameter) on
    every landscape device family. Move it into the map and keep the optional
    mission in a separate lane rather than layering controls. */
 @media (orientation:landscape){
- .android-controls #joystick{width:160px;height:160px;translate:36px -54px}
+ .android-controls #joystick{width:112px;height:112px;translate:36px -54px}
  .flash-mission{left:calc(max(18px,env(safe-area-inset-left)) + 208px);right:auto;top:88px;bottom:auto;max-width:180px}
 }
 @media (orientation:landscape) and (max-width:740px){
- .android-controls #joystick{width:152px;height:152px}
+ .android-controls #joystick{width:106px;height:106px}
 }
 @media (orientation:landscape) and (max-height:340px){
- .android-controls #joystick{width:136px;height:136px;translate:36px -62px}
+ .android-controls #joystick{width:96px;height:96px;translate:36px -62px}
  .flash-mission{max-width:180px}
 }
 @media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
- .android-controls #joystick{width:216px;height:216px;translate:36px -52px}
+ .android-controls #joystick{width:152px;height:152px;translate:36px -52px}
  .flash-mission{left:300px;top:auto;bottom:24px;max-width:min(250px,calc(50vw - 350px))}
 }
 @media (min-width:1024px) and (orientation:landscape) and (max-height:340px) and (hover:hover) and (pointer:fine){

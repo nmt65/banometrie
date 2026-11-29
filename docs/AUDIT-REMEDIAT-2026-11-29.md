@@ -16,7 +16,7 @@
 
 ## Comenzi și dialoguri
 
-Joystickul are diametru dublu pe fiecare familie de ecran și este mutat în sus și spre dreapta. Traseele au puncte suplimentare în curbe, alunecare pe bordură și opriri auto pe pavaj. Preluarea nu trimite mașina pe scări; personajul se apropie de bordură în faza de îmbarcare. Intrarea în clădiri este posibilă numai de aproape. Frecvențele motorului sunt adaptate difuzoarelor de telefon; reducerea animațiilor nu dezactivează sunetul.
+După corecția utilizatorului, joystickul are aproximativ 1,4× diametrul inițial (redus cu circa 30% față de varianta dublată) și este mutat în sus și spre dreapta. Traseele au puncte suplimentare în curbe, alunecare pe bordură și opriri auto pe pavaj. Preluarea nu trimite mașina pe scări; personajul se apropie de bordură în faza de îmbarcare. Intrarea în clădiri este posibilă numai de aproape. Frecvențele motorului sunt adaptate difuzoarelor de telefon; reducerea animațiilor nu dezactivează sunetul.
 
 NPC-urile au introducerea înregistrată la prima întâlnire și replici scurte contextuale la revenire. Zilele, activitățile încheiate, bugetul, rezerva și depozitul influențează textul. Replicile noi fără înregistrare sunt numai text; nu este redată o înregistrare care spune altceva.
 

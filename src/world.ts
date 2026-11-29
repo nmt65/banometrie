@@ -872,7 +872,8 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
   const finishRide = (place: PlaceId, onArrive?: () => void) => {
     if (options.carSound !== false) carAudio.phase("arrival");
     placeCar(rideStops[place]);
-    setPosition(rideStops[place]);
+    // Leave the passenger at the entrance, clear of the parked car sprite.
+    setPosition(places[place]);
     car.dataset.phase = "parked";
     hero.style.visibility = "";
     hero.classList.remove("is-boarding-ride");
