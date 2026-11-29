@@ -9,9 +9,12 @@
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#fff7e9",
-  "theme_color": "#ef8d7e",
-  "categories": ["education", "games"],
+  "background_color": "#8d623f",
+  "theme_color": "#8d623f",
+  "categories": [
+    "education",
+    "games"
+  ],
   "icons": [
     {
       "src": "./icon-192.png",
