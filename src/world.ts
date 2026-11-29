@@ -67,11 +67,11 @@ const places = TOWN_PLACES;
 // walking interaction radius still lets the passenger enter the destination.
 export const TOWN_RIDE_STOPS: Record<PlaceId, Point> = {
   school: sourcePoint(835, 250),
-  home: sourcePoint(438, 340),
+  home: sourcePoint(410, 369),
   market: sourcePoint(410, 686),
-  clothes: sourcePoint(1300, 301),
+  clothes: sourcePoint(1300, 320),
   bank: sourcePoint(1270, 550),
-  cinema: sourcePoint(1300, 798),
+  cinema: sourcePoint(1300, 810),
 };
 
 const rideStops = TOWN_RIDE_STOPS;
@@ -138,27 +138,31 @@ const nodes: Record<string, Point> = {
   ringLowerEast: sourcePoint(994, 494),
   ringSouthEast: sourcePoint(906, 526),
   schoolApproach: sourcePoint(835, 250),
-  homeFork: sourcePoint(520, 349),
-  homeBend: sourcePoint(438, 340),
-  homeApproach: sourcePoint(360, 322),
-  clothesFork: sourcePoint(1120, 354),
-  clothesBend: sourcePoint(1205, 323),
-  clothesApproach: sourcePoint(1300, 301),
+  homeFork: sourcePoint(520, 380),
+  homeJoin: sourcePoint(565, 375),
+  homeBend: sourcePoint(438, 377),
+  homeApproach: sourcePoint(360, 354),
+  clothesFork: sourcePoint(1120, 380),
+  clothesBend: sourcePoint(1195, 365),
+  clothesCurve: sourcePoint(1255, 354),
+  clothesJoin: sourcePoint(1285, 335),
+  clothesApproach: sourcePoint(1300, 320),
   marketFork: sourcePoint(700, 620),
   marketBend: sourcePoint(596, 646),
   marketApproach: sourcePoint(504, 682),
   marketPlaza: sourcePoint(410, 686),
-  bankFork: sourcePoint(925, 611),
-  bankBend: sourcePoint(1038, 597),
-  bankApproach: sourcePoint(1155, 579),
+  bankFork: sourcePoint(925, 623),
+  bankBend: sourcePoint(1038, 605),
+  bankApproach: sourcePoint(1155, 594),
+  bankCurve: sourcePoint(1215, 575),
   bankPlaza: sourcePoint(1270, 550),
   bankDoorCurve: sourcePoint(1335, 530),
-  cinemaFork: sourcePoint(900, 628),
-  cinemaBend: sourcePoint(982, 663),
-  cinemaApproach: sourcePoint(1071, 717),
-  cinemaCurve: sourcePoint(1176, 772),
-  cinemaOuterCurve: sourcePoint(1238, 791),
-  cinemaPlaza: sourcePoint(1300, 798),
+  cinemaFork: sourcePoint(900, 662),
+  cinemaBend: sourcePoint(948, 703),
+  cinemaApproach: sourcePoint(1033, 750),
+  cinemaCurve: sourcePoint(1129, 785),
+  cinemaOuterCurve: sourcePoint(1220, 810),
+  cinemaPlaza: sourcePoint(1300, 810),
   school: places.school,
   home: places.home,
   market: places.market,
@@ -195,13 +199,16 @@ const edges: Array<[string, string]> = [
   ["ringSouthEast", "ringSouth"],
   ["ringNorth", "schoolApproach"],
   ["schoolApproach", "school"],
-  ["ringWestNorth", "homeFork"],
+  ["ringWestNorth", "homeJoin"],
+  ["homeJoin", "homeFork"],
   ["homeFork", "homeBend"],
   ["homeBend", "homeApproach"],
   ["homeApproach", "home"],
-  ["ringEastNorth", "clothesFork"],
+  ["ringEast", "clothesFork"],
   ["clothesFork", "clothesBend"],
-  ["clothesBend", "clothesApproach"],
+  ["clothesBend", "clothesCurve"],
+  ["clothesCurve", "clothesJoin"],
+  ["clothesJoin", "clothesApproach"],
   ["clothesApproach", "clothes"],
   ["lower", "marketFork"],
   ["marketFork", "marketBend"],
@@ -211,7 +218,8 @@ const edges: Array<[string, string]> = [
   ["lower", "bankFork"],
   ["bankFork", "bankBend"],
   ["bankBend", "bankApproach"],
-  ["bankApproach", "bankPlaza"],
+  ["bankApproach", "bankCurve"],
+  ["bankCurve", "bankPlaza"],
   ["bankPlaza", "bankDoorCurve"],
   ["bankDoorCurve", "bank"],
   ["lower", "cinemaFork"],
@@ -342,10 +350,62 @@ function nearestRoadPointMetric(point: Point, stage: StageSize) {
   return best;
 }
 
+// Surveyed from the visible paving, not inferred from navigation nodes.
+const WALKABLE_APRONS = [
+  sourcePolygon([[222,343],[275,334],[340,331],[396,343],[414,356],[425,374],[360,383],[280,374],[226,361]]),
+  sourcePolygon([[1245,295],[1365,292],[1398,282],[1460,295],[1550,302],[1540,319],[1460,320],[1400,315],[1350,324],[1300,342],[1265,365],[1220,378],[1215,361],[1258,341],[1274,325],[1276,315],[1245,305]]),
+];
+function polygonContains(point:Point,polygon:Point[]){
+  let inside=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[i],b=polygon[j];
+    if((a.y>point.y)!==(b.y>point.y)&&point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+  }
+  return inside;
+}
+function roadHalfWidth(edge:[string,string]){
+  if(edge.some(node=>node.startsWith('home')))return 20;
+  if(edge.some(node=>node.startsWith('clothes')))return 22;
+  if(edge.some(node=>node.startsWith('cinema')))return 24;
+  if(edge.some(node=>node.startsWith('bank')))return 24;
+  return 32;
+}
+function blockedByFacade(point:Point){
+  const base:Record<PlaceId,number>={home:335,school:230,market:678,clothes:290,bank:530,cinema:790};
+  for(const place of Object.keys(places) as PlaceId[]){
+    if(!polygonContains(point,TOWN_BUILDING_POLYGONS[place]))continue;
+    const x=point.x*SOURCE_WIDTH/100,y=point.y*SOURCE_HEIGHT/100,door=places[place];
+    const stepWidth=place==='bank'||place==='cinema'?55:38;
+    const onSteps=Math.abs(x-door.x*SOURCE_WIDTH/100)<=stepWidth&&y>=door.y*SOURCE_HEIGHT/100-.01;
+    if(y<base[place]&&!onSteps)return true;
+  }
+  return false;
+}
+export function isTownWalkable(point:Point,stage:StageSize={width:SOURCE_WIDTH,height:SOURCE_HEIGHT}){
+  if(blockedByFacade(point))return false;
+  if(WALKABLE_APRONS.some(polygon=>polygonContains(point,polygon)))return true;
+  const scale=Math.min(stage.width/SOURCE_WIDTH,stage.height/SOURCE_HEIGHT);
+  return edges.some(edge=>{
+    const projected=projectionOnSegmentMetric(point,nodes[edge[0]],nodes[edge[1]],stage);
+    return metricLength(point,projected,stage)<= (roadHalfWidth(edge)+.001)*scale;
+  });
+}
 export function preserveRoadCorridorPosition(point: Point): Point {
   const bounded = { x: clamp(point.x), y: clamp(point.y) };
-  const nearest = nearestRoadPointMetric(bounded, { width: SOURCE_WIDTH, height: SOURCE_HEIGHT });
-  return nearest.distance <= 32.01 ? bounded : nearest.point;
+  if(isTownWalkable(bounded))return bounded;
+  const sourceStage={width:SOURCE_WIDTH,height:SOURCE_HEIGHT};
+  let best={point:{...nodes.spawn},distance:Number.POSITIVE_INFINITY};
+  const consider=(candidate:Point)=>{if(!isTownWalkable(candidate))return;const d=metricLength(bounded,candidate,sourceStage);if(d<best.distance)best={point:candidate,distance:d};};
+  for(const [from,to] of edges){
+    const a=nodes[from],b=nodes[to];
+    const projected=projectionOnSegmentMetric(bounded,a,b,sourceStage);
+    if(isTownWalkable(projected)){consider(projected);continue;}
+    // Click silhouettes can cover a short part of an entrance spur. Recover
+    // to legal paving rather than stranding a previous position in a facade.
+    const count=Math.max(1,Math.ceil(metricLength(a,b,sourceStage)/4));
+    for(let i=0;i<=count;i++)consider({x:a.x+(b.x-a.x)*i/count,y:a.y+(b.y-a.y)*i/count});
+  }
+  return best.point;
 }
 
 /**
@@ -365,15 +425,13 @@ export function moveAlongStreet(
   if (!inputMagnitude) return boundedStart;
 
   const scale = Math.min(stage.width / SOURCE_WIDTH, stage.height / SOURCE_HEIGHT);
-  const roadHalfWidth = 32 * scale;
-  const startNearest = nearestRoadPointMetric(boundedStart, stage);
-  const current = startNearest.distance <= roadHalfWidth + 0.01 ? boundedStart : startNearest.point;
+  const current = isTownWalkable(boundedStart,stage) ? boundedStart : preserveRoadCorridorPosition(boundedStart);
   const desired = {x: input.x / inputMagnitude, y: input.y / inputMagnitude};
   const target = {
     x: clamp(current.x + desired.x * travelPixels / stage.width * 100),
     y: clamp(current.y + desired.y * travelPixels / stage.height * 100),
   };
-  if (nearestRoadPointMetric(target, stage).distance <= roadHalfWidth) return target;
+  if (isTownWalkable(target,stage)) return target;
 
   // Find the road edge along the requested vector. This cannot reverse an
   // axis, jump to a neighbouring branch, or travel farther than this frame.
@@ -385,7 +443,7 @@ export function moveAlongStreet(
       x: current.x + (target.x - current.x) * progress,
       y: current.y + (target.y - current.y) * progress,
     };
-    if (nearestRoadPointMetric(candidate, stage).distance <= roadHalfWidth) inside = progress;
+    if (isTownWalkable(candidate,stage)) inside = progress;
     else outside = progress;
   }
   const collision = {
@@ -397,7 +455,17 @@ export function moveAlongStreet(
   // collision sliding: it cannot reverse input, jump branches or add distance.
   const nearest = nearestRoadPointMetric(collision, stage);
   const [edgeFrom, edgeTo] = nearest.edge;
-  const tangentMetric = metricDelta(nodes[edgeFrom], nodes[edgeTo], stage);
+  let tangentMetric = metricDelta(nodes[edgeFrom], nodes[edgeTo], stage);
+  // On a plaza, slide along its physical boundary rather than a distant route.
+  let boundaryDistance=2*scale;
+  for(const polygon of [...WALKABLE_APRONS,...Object.values(TOWN_BUILDING_POLYGONS)]){
+    for(let i=0;i<polygon.length;i++){
+      const a=polygon[i],b=polygon[(i+1)%polygon.length];
+      const projected=projectionOnSegmentMetric(collision,a,b,stage);
+      const candidateDistance=metricLength(collision,projected,stage);
+      if(candidateDistance<boundaryDistance){boundaryDistance=candidateDistance;tangentMetric=metricDelta(a,b,stage);}
+    }
+  }
   const tangentLength = Math.hypot(tangentMetric.x, tangentMetric.y);
   if (!tangentLength) return collision;
   let tangent = {x: tangentMetric.x / tangentLength, y: tangentMetric.y / tangentLength};
@@ -412,7 +480,7 @@ export function moveAlongStreet(
     x: clamp(collision.x + tangent.x * slidePixels / stage.width * 100),
     y: clamp(collision.y + tangent.y * slidePixels / stage.height * 100),
   };
-  if (nearestRoadPointMetric(slideTarget, stage).distance <= roadHalfWidth + 0.01) return slideTarget;
+  if (isTownWalkable(slideTarget,stage)) return slideTarget;
 
   let slideInside = 0;
   let slideOutside = 1;
@@ -422,7 +490,7 @@ export function moveAlongStreet(
       x: collision.x + (slideTarget.x - collision.x) * progress,
       y: collision.y + (slideTarget.y - collision.y) * progress,
     };
-    if (nearestRoadPointMetric(candidate, stage).distance <= roadHalfWidth + 0.01) slideInside = progress;
+    if (isTownWalkable(candidate,stage)) slideInside = progress;
     else slideOutside = progress;
   }
   return {
