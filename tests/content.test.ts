@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exportAssessment, postTest, preTest, scoreAssessment, transferTest } from '../src/assessment';
-import { days, getQuestion, goals, places, seasons, subjects } from '../src/content';
+import { days, getFlashMission, getQuestion, goals, places, seasons, subjects } from '../src/content';
 
 describe('conținutul săptămânii', () => {
   it('include cinci zile, toate materiile și locațiile funcționale', () => {
@@ -38,6 +38,70 @@ describe('conținutul săptămânii', () => {
       expect(question.correct).toBeLessThan(question.options.length);
       expect(question.explanation.length).toBeGreaterThan(10);
     }
+  });
+
+  it('păstrează aceeași întrebare pentru cheia sesiunii și variază banca financiar-antreprenorială', () => {
+    const stable = getQuestion(3, 'Educație financiară', 'VII', 'sesiunea-lui-lumi');
+    expect(getQuestion(3, 'Educație financiară', 'VII', 'sesiunea-lui-lumi')).toEqual(stable);
+
+    const lowerIds = new Set(
+      Array.from({ length: 40 }, (_, seed) =>
+        getQuestion(3, 'Educație financiară', 'VII', `seed-${seed}`).id,
+      ),
+    );
+    const upperIds = new Set(
+      Array.from({ length: 40 }, (_, seed) =>
+        getQuestion(3, 'Educație financiară', 'XI', `seed-${seed}`).id,
+      ),
+    );
+    expect(lowerIds.size).toBeGreaterThanOrEqual(3);
+    expect(upperIds.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('variază toate materiile fără repetare în ciclul de cinci zile', () => {
+    for (const grade of ['VII', 'XI']) {
+      for (const subject of subjects) {
+        const questions = [1, 2, 3, 4, 5].map((day) =>
+          getQuestion(day, subject, grade, `aventura-42:${day}`),
+        );
+        expect(new Set(questions.map((question) => question.id)).size).toBe(5);
+        const variants = new Set(
+          Array.from({ length: 30 }, (_, seed) =>
+            getQuestion(3, subject, grade, `alta-aventura-${seed}:3`).id,
+          ),
+        );
+        expect(variants.size).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('amestecă stabil opțiunile și remapează răspunsul corect fără a muta banca', () => {
+    const legacyBefore = getQuestion(2, 'Matematică', 'VII');
+    const expectedAnswer = legacyBefore.options[legacyBefore.correct];
+    const keyed = getQuestion(2, 'Matematică', 'VII', 'ordine-optiuni:2');
+    const repeated = getQuestion(2, 'Matematică', 'VII', 'ordine-optiuni:2');
+
+    expect(repeated).toEqual(keyed);
+    const optionOrders = new Set<string>();
+    for (let seed = 0; seed < 20; seed += 1) {
+      const selected = getQuestion(2, 'Matematică', 'VII', `optiuni-${seed}:2`);
+      const sourceDay = Number(selected.id.at(-1));
+      const source = getQuestion(sourceDay, 'Matematică', 'VII');
+      expect(selected.options[selected.correct]).toBe(source.options[source.correct]);
+      optionOrders.add(selected.options.join('|'));
+    }
+    expect(optionOrders.size).toBeGreaterThan(5);
+    expect(getQuestion(2, 'Matematică', 'VII')).toEqual(legacyBefore);
+    expect(legacyBefore.options[legacyBefore.correct]).toBe(expectedAnswer);
+  });
+
+  it('oferă misiuni flash stabile, potrivite nivelului și diferite de întrebarea zilei', () => {
+    const lower = getFlashMission(2, 'VI', 'demo');
+    const upper = getFlashMission(2, 'XII', 'demo');
+    expect(getFlashMission(2, 'VI', 'demo')).toEqual(lower);
+    expect(lower.id).not.toBe(upper.id);
+    expect(lower.subject).toBe('Educație financiară');
+    expect(lower.explanation.length).toBeGreaterThan(20);
   });
 
   it('păstrează prețurile obiectivelor în bani și configurează sezoanele', () => {

@@ -52,6 +52,25 @@ const openJacketCutout = " M85 72 C90 76 95 78 100 78 C105 78 110 76 115 72 L119
 const garmentPathFor = (style: number) =>
   style === 3 || style === 5 ? `${outerGarmentPath}${openJacketCutout}` : outerGarmentPath;
 
+// Local 418×627 garment silhouettes for the three walking poses. The second
+// row repeats the same poses with tiny artwork variations, so each silhouette
+// is placed once per atlas cell. Deliberately conservative edges stop before
+// hands, face, trousers and shoes; the source alpha mask then preserves every
+// painted fold within the selected jacket/hoodie area.
+const WORLD_GARMENT_POSES = [
+  "M142 142 C173 137 231 137 260 155 C270 177 272 210 282 235 C291 251 304 261 315 269 L292 300 C267 287 246 266 235 244 L236 326 C209 342 162 344 132 326 L124 257 C116 278 107 300 91 314 L69 285 C91 261 103 232 109 190 C115 166 126 151 142 142 Z",
+  "M143 143 C175 138 232 138 260 157 C268 181 270 213 282 235 C295 254 311 263 323 270 L300 300 C273 289 248 268 236 244 L237 326 C208 342 161 343 132 325 L124 255 C116 277 106 297 91 310 L70 282 C91 260 102 230 109 190 C115 166 127 151 143 143 Z",
+  "M145 143 C177 138 233 139 260 159 C269 183 270 212 282 231 C294 248 308 255 320 261 L300 292 C272 282 250 263 237 241 L238 326 C209 342 163 343 133 325 L125 252 C116 273 105 292 91 303 L72 276 C92 254 103 225 111 188 C117 166 129 151 145 143 Z",
+] as const;
+
+function walkingGarmentClip(style: number) {
+  const open = style === 3 || style === 5;
+  return [0, 1].flatMap((row) => WORLD_GARMENT_POSES.map((pose, col) => {
+    const cutout = open ? " M166 162 C184 154 214 154 232 163 L230 319 C211 326 188 326 169 319 Z" : "";
+    return `<path d="${pose}${cutout}" fill-rule="evenodd" transform="translate(${col * 418} ${row * 627})"/>`;
+  })).join("");
+}
+
 function accessorySvg(accessory: string) {
   if (accessory === "glasses") {
     return `<g class="painted-avatar__accessory-stroke painted-avatar__glasses"><rect x="80" y="41" width="18" height="13" rx="5"/><rect x="102" y="41" width="18" height="13" rx="5"/><path d="M98 47q2-2 4 0M80 45l-6-2m46 2 6-2"/></g>`;
@@ -76,12 +95,15 @@ function renderAvatar(profile: PaintedAvatarProfile, className: string, portrait
   const instance = avatarInstance += 1;
   const clipId = `pv-garment-${instance}`;
   const alphaId = `pv-alpha-${instance}`;
+  const worldClipId = `pv-world-garment-${instance}`;
+  const worldAlphaId = `pv-world-alpha-${instance}`;
   const atlasX = -col * 200 + shiftX * 2;
   const atlasY = -row * 300;
   const colourLayer = shirt ? `<svg class="painted-avatar__colour" viewBox="0 0 200 300" preserveAspectRatio="none"><defs><clipPath id="${clipId}"><path d="${garmentPathFor(style)}" fill-rule="evenodd"/></clipPath><mask id="${alphaId}" x="0" y="0" width="200" height="300" maskUnits="userSpaceOnUse" style="mask-type:alpha"><image href="./painted/avatars.png" x="${atlasX}" y="${atlasY}" width="600" height="600"/></mask></defs><rect width="200" height="300" fill="${shirt}" clip-path="url(#${clipId})" mask="url(#${alphaId})"/></svg>` : "";
   // Each town character owns a real six-pose 3×2 cycle. The controller changes
   // this viewBox while moving; frame 0 remains the crisp idle pose.
-  const worldAvatar = `<svg class="painted-avatar__world" data-world-style="${style}" data-walk-frame="0" viewBox="0 0 418 627" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image class="painted-avatar__world-image" href="${WALK_ASSETS[style]}" width="1254" height="1254"/></svg>`;
+  const worldColour = shirt ? `<defs><clipPath id="${worldClipId}">${walkingGarmentClip(style)}</clipPath><mask id="${worldAlphaId}" x="0" y="0" width="1254" height="1254" maskUnits="userSpaceOnUse" style="mask-type:alpha"><image href="${WALK_ASSETS[style]}" width="1254" height="1254"/></mask></defs><g class="painted-avatar__world-colour" clip-path="url(#${worldClipId})" mask="url(#${worldAlphaId})"><rect width="1254" height="1254" fill="${shirt}"/></g>` : "";
+  const worldAvatar = `<svg class="painted-avatar__world" data-world-style="${style}" data-walk-frame="0" viewBox="0 0 418 627" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image class="painted-avatar__world-image" href="${WALK_ASSETS[style]}" width="1254" height="1254"/>${worldColour}</svg>`;
 
   return `<span class="${classes}" role="img" aria-label="Avatar personalizat" style="--avatar-col:${col};--avatar-row:${row};--avatar-shift-x:${shiftX}%;--avatar-world-aspect:2/3${colourStyle}"><span class="painted-avatar__canvas" aria-hidden="true"><span class="painted-avatar__base"></span>${colourLayer}<svg class="painted-avatar__accessory" viewBox="0 0 200 300" preserveAspectRatio="none">${accessorySvg(accessory)}</svg></span>${worldAvatar}</span>`;
 }

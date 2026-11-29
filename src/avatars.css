@@ -105,9 +105,13 @@
 }
 
 .painted-stage .painted-hero {
-  width: 16.5%;
+  width: clamp(34px, 4.5%, 72px);
   transform: translate(-50%, -100%) scale(var(--world-depth-scale, .9));
   transform-origin: 50% 100%;
+}
+
+.painted-stage .painted-background {
+  object-fit: fill;
 }
 
 .painted-hero > .painted-avatar {

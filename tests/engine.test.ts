@@ -6,6 +6,7 @@ import {
   available,
   compareDecision,
   createGame,
+  getDayRequirements,
   previewPurchase,
   validateSave,
   type GameState,
@@ -103,6 +104,22 @@ describe("vertical slice: prima zi", () => {
 });
 
 describe("episodul de cinci zile", () => {
+  it("explică toate blocajele zilei fără să transforme misiunile opționale în obligații", () => {
+    let state = act(createGame(profile), { type: "start" });
+    expect(getDayRequirements(state)).toEqual([
+      { id: "school", message: "Finalizează misiunea de la școală." },
+      { id: "food", message: "Asigură hrana pentru ziua de azi." },
+    ]);
+
+    state = act(state, { type: "school" });
+    expect(getDayRequirements(state).map((requirement) => requirement.id)).toEqual([
+      "food",
+    ]);
+    state = act(state, { type: "food", option: "budget" });
+    expect(getDayRequirements(state)).toEqual([]);
+    expect(applyAction(state, { type: "endDay" }).ok).toBe(true);
+  });
+
   it("aplică recompensele și cumpărăturile o singură dată", () => {
     let state = act(createGame(profile), { type: "start" });
     state = act(state, { type: "chore" });

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('contul este opțional și formularul nu trimite date când câmpurile sunt goale', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 844, height: 390 });
   let authRequests = 0;
   await page.route('**/auth/v1/**', async route => {
     authRequests++;

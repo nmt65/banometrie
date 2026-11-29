@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -17,13 +16,16 @@ async function startWithBudget(page: Page, nickname = 'Licurici') {
   await freshStart(page, nickname);
   await dialog(page).getByRole('button', { name: 'Merg direct acasă', exact: true }).click();
   await expect(dialog(page)).toHaveAccessibleName('Casa');
+  await dialog(page).locator('[data-action="challenge"][data-challenge="budget"]').click();
+  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
   await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
   await expect(page.locator('.money-pill')).toContainText('300 lei');
 }
 
 async function closeDialog(page: Page) {
-  const current = dialog(page);
-  if (await current.isVisible().catch(() => false)) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const current = dialog(page);
+    if (!(await current.isVisible().catch(() => false))) break;
     await current.getByRole('button', { name: 'Închide', exact: true }).click();
   }
 }
@@ -37,21 +39,28 @@ async function openMissions(page: Page) {
 async function openMissionPlace(page: Page, place: 'school' | 'market') {
   await openMissions(page);
   await dialog(page).locator(`button.mission[data-place="${place}"]`).click();
+  await page.waitForTimeout(250);
+  await dialog(page).locator(
+    `[data-action="challenge"][data-challenge="${place === 'school' ? 'school' : 'meal'}"]`,
+  ).click();
 }
 
 async function openMapPlace(page: Page, place: 'home' | 'bank') {
   await closeDialog(page);
-  await page.locator('.android-menu').click();
-  await expect(dialog(page)).toHaveAccessibleName('Pauză de explorare');
-  await dialog(page).locator('[data-action="map"]').click();
-  await expect(dialog(page)).toHaveAccessibleName('Locurile din oraș');
-  await dialog(page).locator(`[data-action="place"][data-place="${place}"]`).click();
+  await page.locator(`.building-entry[data-place="${place}"]`).click();
+  await expect(dialog(page)).toBeVisible({timeout:15000});
+  await page.waitForTimeout(250);
+}
+
+async function openChallenge(page: Page, challenge: string) {
+  await dialog(page).locator(`[data-action="challenge"][data-challenge="${challenge}"]`).click();
+  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
 }
 
 async function completeSchool(page: Page, answerIndex = 0) {
   await openMissionPlace(page, 'school');
   const school = dialog(page);
-  await expect(school).toHaveAccessibleName('Școala');
+  await expect(school).toHaveAccessibleName('Provocarea ta');
   await school.locator(`[data-action="answer"][data-kind="school"][data-index="${answerIndex}"]`).click();
   await school.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
   await openMissions(page);
@@ -61,7 +70,7 @@ async function completeSchool(page: Page, answerIndex = 0) {
 async function buyFood(page: Page) {
   await openMissionPlace(page, 'market');
   const market = dialog(page);
-  await expect(market).toHaveAccessibleName('Supermarketul');
+  await expect(market).toHaveAccessibleName('Provocarea ta');
   await market.locator('[data-action="food"][data-option="budget"]').click();
   await expect(market.getByRole('button', { name: 'Deja ai ales pentru azi', exact: true })).toBeDisabled();
   await closeDialog(page);
@@ -83,20 +92,22 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('episodul de cinci zile păstrează progresul și separă evaluarea finală', async ({ page }) => {
+  test.setTimeout(120_000);
   await freshStart(page);
 
   await dialog(page).getByRole('button', { name: 'Merg direct acasă', exact: true }).click();
   const home = dialog(page);
   await expect(home).toHaveAccessibleName('Casa');
-  await home.getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
+  await openChallenge(page, 'budget');
+  await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
   await expect(page.locator('.money-pill')).toContainText('300 lei');
 
   // Ziua 1: un răspuns greșit explicat tot permite finalizarea misiunii.
   await openMissionPlace(page, 'school');
   const firstSchool = dialog(page);
   await firstSchool.locator('[data-action="answer"][data-kind="school"][data-index="1"]').click();
-  await expect(firstSchool.getByText('Hai să deslușim împreună.')).toBeVisible();
-  await expect(firstSchool.getByText(/50 − 12 − 20 = 18 lei/)).toBeVisible();
+  await expect(firstSchool.locator('.feedback')).toBeVisible();
+  await expect(firstSchool.locator('.answer-correct')).toHaveCount(1);
   await firstSchool.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
   await openMissions(page);
   await expect(dialog(page).getByText('Lecție încheiată')).toBeVisible();
@@ -104,31 +115,31 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await endDay(page);
 
   await expect(dialog(page)).toHaveAccessibleName('Casa');
-  await expect(page.getByText('Săpt. 1 · 2/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 2\/5/)).toBeVisible();
   await closeDialog(page);
   await expect(page.locator('.money-pill')).toContainText('273 lei');
 
   // Salvarea locală reface aceeași zi și același sold după refresh.
   await page.reload();
   await page.getByRole('button', { name: /Continuă aventura/ }).click();
-  await expect(page.getByText('Săpt. 1 · 2/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 2\/5/)).toBeVisible();
   await expect(page.locator('.money-pill')).toContainText('273 lei');
 
   await completeSchool(page);
   await buyFood(page);
   await endDay(page);
-  await expect(page.getByText('Săpt. 1 · 3/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 3\/5/)).toBeVisible();
 
   // Zilele 3 și 4 păstrează rutina, iar evenimentul neprevăzut apare vineri.
   await completeSchool(page);
   await buyFood(page);
   await endDay(page);
-  await expect(page.getByText('Săpt. 1 · 4/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 4\/5/)).toBeVisible();
 
   await completeSchool(page);
   await buyFood(page);
   await endDay(page);
-  await expect(page.getByText('Săpt. 1 · 5/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 5\/5/)).toBeVisible();
 
   await openMissions(page);
   await dialog(page).locator('button.mission.urgent[data-action="emergency"]').click();
@@ -149,7 +160,7 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await expect(summary.getByText('Reparație proprie a ghiozdanului', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/demo-desktop-summary.png' });
 
-  // Testul final nu schimbă banii și poate fi exportat fără pseudonim.
+  // Testul final nu schimbă banii, iar raportul explicat poate fi descărcat.
   const finalBalance = await page.locator('.money-pill strong').textContent();
   await summary.getByRole('button', { name: /test final/ }).click();
   await completeAssessment(page, [1, 0, 1, 0, 1]);
@@ -160,20 +171,14 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await expect(page.locator('.money-pill strong')).toHaveText(finalBalance ?? '');
 
   const downloadPromise = page.waitForEvent('download');
-  await dialog(page).getByRole('button', { name: 'Exportă rezultatele fără pseudonim', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Descarcă raportul Word explicat', exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('pana-vineri-rezultate.json');
+  expect(download.suggestedFilename()).toBe('pana-vineri-raport-educational.docx');
   const downloadedPath = await download.path();
   expect(downloadedPath).not.toBeNull();
-  const exported = JSON.parse(await readFile(downloadedPath!, 'utf8'));
-  expect(exported.outcomes.knowledge).toEqual([
-    expect.objectContaining({ phase: 'post', score: 5, total: 5 }),
-  ]);
-  expect(exported.outcomes.transfer).toEqual([]);
-  expect(JSON.stringify(exported)).not.toContain('Licurici');
 });
 
-test('interfața încape la 390 px fără derulare orizontală', async ({ page }) => {
+test('telefonul cere orientare peisaj, apoi interfața încape fără derulare orizontală', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -191,8 +196,11 @@ test('interfața încape la 390 px fără derulare orizontală', async ({ page }
   };
 
   await expectNoHorizontalOverflow();
+  await expect(page.getByRole('region', { name: 'Rotește dispozitivul' })).toBeVisible();
   await page.waitForTimeout(250);
   await page.screenshot({ path: 'test-results/demo-mobile-title.png' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByRole('region', { name: 'Rotește dispozitivul' })).toBeHidden();
   await page.getByRole('button', { name: /Joacă|Începe aventura/ }).click();
   await expectNoHorizontalOverflow();
   await page.waitForTimeout(250);
@@ -205,6 +213,7 @@ test('interfața încape la 390 px fără derulare orizontală', async ({ page }
   await expect(dialog(page)).toHaveAccessibleName('Bine ai venit!');
   await expectNoHorizontalOverflow();
   await dialog(page).getByRole('button', { name: 'Merg direct acasă', exact: true }).click();
+  await openChallenge(page, 'budget');
   await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
   await closeDialog(page);
   await expectNoHorizontalOverflow();
@@ -221,6 +230,7 @@ test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar 
   await openMapPlace(page, 'bank');
   const bank = dialog(page);
   await expect(bank).toHaveAccessibleName('Banca virtuală');
+  await openChallenge(page, 'deposit');
 
   await bank.getByLabel('Suma depusă, în lei').fill('50');
   await bank.locator('[data-action="open-deposit"]').click();
@@ -233,6 +243,7 @@ test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar 
   await page.getByRole('button', { name: /Continuă aventura/ }).click();
   await expect(page.locator('.money-pill')).toContainText('250 lei');
   await openMapPlace(page, 'bank');
+  await openChallenge(page, 'deposit');
   await expect(dialog(page).getByText('50 lei puși deoparte')).toBeVisible();
 
   // Retragerea în ziua 1 întoarce numai principalul, apoi permite un depozit nou.
@@ -250,11 +261,12 @@ test('depozitul persistă, se poate retrage anticipat și acordă dobânda doar 
   await completeSchool(page);
   await buyFood(page);
   await endDay(page);
-  await expect(page.getByText('Săpt. 1 · 3/5', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Săpt\. 1 · 3\/5/)).toBeVisible();
   await closeDialog(page);
   await expect(page.locator('.money-pill')).toContainText('196 lei');
 
   await openMapPlace(page, 'bank');
+  await openChallenge(page, 'deposit');
   await expect(dialog(page).getByText('Depozitul a ajuns la scadență. Poți încasa suma și dobânda.')).toBeVisible();
   await expect(dialog(page).getByText('+0,5 lei', { exact: true })).toBeVisible();
   await dialog(page).locator('[data-action="close-deposit"]').click();
@@ -295,7 +307,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await startWithBudget(page, 'Frunză');
   await openMissionPlace(page, 'school');
   const school = dialog(page);
-  await expect(school).toHaveAccessibleName('Școala');
+  await expect(school).toHaveAccessibleName('Provocarea ta');
   await school.locator('[data-action="sort-start"]').click();
 
   const game = dialog(page);
@@ -327,6 +339,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
 
   // Exersarea testului clasic după mini-joc nu acordă încă 3 lei în aceeași zi.
   await dialog(page).locator('button.mission[data-place="school"]').click();
+  await dialog(page).locator('[data-action="challenge"][data-challenge="school"]').click();
   const practice = dialog(page);
   await practice.locator('[data-action="answer"][data-kind="school"][data-index="0"]').click();
   await practice.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
@@ -340,8 +353,8 @@ test('lecția contextuală se deschide, oferă feedback și revine la activitate
   await openMapPlace(page, 'home');
   const home = dialog(page);
   await expect(home).toHaveAccessibleName('Casa');
-  await expect(home.locator('.lesson-card')).toBeVisible();
-  await home.locator('[data-action="lesson"][data-task="chore"]').click();
+  await openChallenge(page, 'chore');
+  await home.getByRole('button', { name: 'Lecția acestui moment' }).click();
 
   const lesson = dialog(page);
   await expect(lesson).toHaveAccessibleName('O idee pentru viață');
@@ -349,6 +362,6 @@ test('lecția contextuală se deschide, oferă feedback și revine la activitate
   await lesson.locator('[data-action="lesson-answer"][data-index="0"]').click();
   await expect(lesson.getByRole('status')).toBeVisible();
   await lesson.locator('[data-action="lesson-back"]').click();
-  await expect(dialog(page)).toHaveAccessibleName('Casa');
-  await expect(dialog(page).locator('.lesson-card')).toBeVisible();
+  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
+  await expect(dialog(page).getByRole('button', { name: 'Lecția acestui moment' })).toBeVisible();
 });

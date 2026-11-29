@@ -8,9 +8,6 @@ export type WorldOptions = {
   heroUrl?: string;
 };
 
-const SOURCE_WIDTH = 941;
-const SOURCE_HEIGHT = 1672;
-const SOURCE_ASPECT = SOURCE_WIDTH / SOURCE_HEIGHT;
 // The path is deliberately narrower than the painted street. This keeps the
 // character's feet on the cobbles instead of allowing shortcuts through the
 // fountain beds and building forecourts.
@@ -22,23 +19,23 @@ const WALK_FRAME_HEIGHT = 627;
 const WALK_FRAME_COUNT = 6;
 
 const places: Record<PlaceId, Point> = {
-  school: { x: 55, y: 32 },
-  home: { x: 13, y: 45 },
-  market: { x: 20, y: 77 },
-  clothes: { x: 89, y: 38 },
-  bank: { x: 87, y: 61 },
-  cinema: { x: 87, y: 89 },
+  school: { x: 50, y: 25 },
+  home: { x: 17, y: 36 },
+  market: { x: 20, y: 75 },
+  clothes: { x: 84, y: 32 },
+  bank: { x: 84, y: 60 },
+  cinema: { x: 84, y: 88 },
 };
 
 // Labels remain visually above each facade even though navigation targets the
 // actual doorstep/ground plane farther down the illustration.
 const labelAnchors: Record<PlaceId, Point> = {
-  school: { x: 55, y: 23 },
-  home: { x: 15, y: 35 },
-  market: { x: 15, y: 69 },
-  clothes: { x: 88, y: 32 },
-  bank: { x: 85, y: 53 },
-  cinema: { x: 85, y: 77 },
+  school: { x: 50, y: 15 },
+  home: { x: 14.5, y: 25 },
+  market: { x: 15.5, y: 54 },
+  clothes: { x: 85, y: 18 },
+  bank: { x: 85, y: 42 },
+  cinema: { x: 86.5, y: 62 },
 };
 
 const placeNames: Record<PlaceId, string> = {
@@ -52,30 +49,34 @@ const placeNames: Record<PlaceId, string> = {
 
 // Rendering the surrounding UI replaces and remounts the world frequently.
 // Keep the player's normalized position independent of those DOM lifetimes.
-let persistedPosition: Point = { x: 50, y: 70 };
+let persistedPosition: Point = { x: 50, y: 90 };
 
 const nodes: Record<string, Point> = {
-  spawn: { x: 31, y: 94 },
-  lower: { x: 40, y: 84 },
-  marketJunction: { x: 44, y: 74 },
-  centre: { x: 48, y: 64 },
-  bankJunction: { x: 50, y: 57 },
-  fountainSouthWest: { x: 34, y: 53 },
-  fountainWest: { x: 29, y: 48 },
-  fountainNorthWest: { x: 31, y: 42 },
-  fountainNorthApproach: { x: 37, y: 37 },
-  fountainNorth: { x: 48, y: 34 },
-  schoolJunction: { x: 54, y: 33 },
-  homeJunction: { x: 24, y: 43 },
-  clothesJunction: { x: 68, y: 34 },
-  clothesApproach: { x: 78, y: 36 },
-  marketApproach: { x: 30, y: 76 },
-  bankApproach: { x: 68, y: 57 },
-  bankDoorApproach: { x: 78, y: 60 },
-  cinemaSouthWest: { x: 41, y: 96 },
-  cinemaSouth: { x: 58, y: 96 },
-  cinemaApproach: { x: 70, y: 93 },
-  cinemaDoorApproach: { x: 78, y: 90 },
+  spawn: { x: 50, y: 98 },
+  south: { x: 50, y: 80 },
+  lower: { x: 50, y: 68 },
+  ringSouth: { x: 50, y: 57 },
+  ringSouthWest: { x: 39, y: 52 },
+  ringWest: { x: 35, y: 44 },
+  ringNorthWest: { x: 38, y: 35 },
+  ringNorth: { x: 50, y: 30 },
+  ringNorthEast: { x: 62, y: 35 },
+  ringEast: { x: 66, y: 44 },
+  ringSouthEast: { x: 61, y: 52 },
+  schoolApproach: { x: 50, y: 27 },
+  homeFork: { x: 30, y: 39 },
+  homeApproach: { x: 23, y: 37 },
+  clothesFork: { x: 70, y: 39 },
+  clothesApproach: { x: 78, y: 34 },
+  marketFork: { x: 43, y: 65 },
+  marketBend: { x: 34, y: 68 },
+  marketApproach: { x: 26, y: 72 },
+  bankFork: { x: 58, y: 64 },
+  bankBend: { x: 70, y: 62 },
+  bankApproach: { x: 78, y: 59 },
+  cinemaFork: { x: 56, y: 68 },
+  cinemaBend: { x: 64, y: 75 },
+  cinemaApproach: { x: 75, y: 83 },
   school: places.school,
   home: places.home,
   market: places.market,
@@ -85,32 +86,37 @@ const nodes: Record<string, Point> = {
 };
 
 const edges: Array<[string, string]> = [
-  ["spawn", "lower"],
-  ["lower", "marketJunction"],
-  ["marketJunction", "centre"],
-  ["centre", "bankJunction"],
-  ["bankJunction", "fountainSouthWest"],
-  ["fountainSouthWest", "fountainWest"],
-  ["fountainWest", "fountainNorthWest"],
-  ["fountainNorthWest", "fountainNorthApproach"],
-  ["fountainNorthApproach", "fountainNorth"],
-  ["fountainNorth", "schoolJunction"],
-  ["schoolJunction", "school"],
-  ["fountainNorthWest", "homeJunction"],
-  ["homeJunction", "home"],
-  ["marketJunction", "marketApproach"],
-  ["marketApproach", "market"],
-  ["fountainNorth", "clothesJunction"],
-  ["clothesJunction", "clothesApproach"],
+  ["spawn", "south"],
+  ["south", "lower"],
+  ["lower", "ringSouth"],
+  ["ringSouth", "ringSouthWest"],
+  ["ringSouthWest", "ringWest"],
+  ["ringWest", "ringNorthWest"],
+  ["ringNorthWest", "ringNorth"],
+  ["ringNorth", "ringNorthEast"],
+  ["ringNorthEast", "ringEast"],
+  ["ringEast", "ringSouthEast"],
+  ["ringSouthEast", "ringSouth"],
+  ["ringNorth", "schoolApproach"],
+  ["schoolApproach", "school"],
+  ["ringNorthWest", "homeFork"],
+  ["homeFork", "homeApproach"],
+  ["homeApproach", "home"],
+  ["ringNorthEast", "clothesFork"],
+  ["clothesFork", "clothesApproach"],
   ["clothesApproach", "clothes"],
-  ["bankJunction", "bankApproach"],
-  ["bankApproach", "bankDoorApproach"],
-  ["bankDoorApproach", "bank"],
-  ["spawn", "cinemaSouthWest"],
-  ["cinemaSouthWest", "cinemaSouth"],
-  ["cinemaSouth", "cinemaApproach"],
-  ["cinemaApproach", "cinemaDoorApproach"],
-  ["cinemaDoorApproach", "cinema"],
+  ["lower", "marketFork"],
+  ["marketFork", "marketBend"],
+  ["marketBend", "marketApproach"],
+  ["marketApproach", "market"],
+  ["lower", "bankFork"],
+  ["bankFork", "bankBend"],
+  ["bankBend", "bankApproach"],
+  ["bankApproach", "bank"],
+  ["lower", "cinemaFork"],
+  ["cinemaFork", "cinemaBend"],
+  ["cinemaBend", "cinemaApproach"],
+  ["cinemaApproach", "cinema"],
 ];
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -147,6 +153,93 @@ function constrainedPoint(point: Point): Point {
   // Feet always resolve to the painted centreline. Keeping a broad free-roam
   // corridor was the source of visible lawn/building shortcuts.
   return nearestPathPoint(bounded).point;
+}
+
+type StageSize = { width: number; height: number };
+
+const metricDelta = (from: Point, to: Point, stage: StageSize): Point => ({
+  x: (to.x - from.x) * stage.width / 100,
+  y: (to.y - from.y) * stage.height / 100,
+});
+
+const metricLength = (from: Point, to: Point, stage: StageSize) => {
+  const delta = metricDelta(from, to, stage);
+  return Math.hypot(delta.x, delta.y);
+};
+
+/**
+ * Advances manual controls along the road graph instead of repeatedly
+ * snapping an off-road point to whichever segment happens to be closest.
+ * That nearest-segment approach is ambiguous at junctions and visibly jumps
+ * between branches. Here the input direction chooses a branch once, then the
+ * character consumes its travel distance continuously along that branch.
+ */
+export function moveAlongStreet(
+  start: Point,
+  input: Point,
+  travelPixels: number,
+  stage: StageSize,
+): Point {
+  if (!stage.width || !stage.height || travelPixels <= 0) return constrainedPoint(start);
+  const inputMagnitude = Math.hypot(input.x, input.y);
+  if (!inputMagnitude) return constrainedPoint(start);
+
+  const desired = { x: input.x / inputMagnitude, y: input.y / inputMagnitude };
+  const directionScore = (delta: Point) => {
+    const length = Math.hypot(delta.x, delta.y) || 1;
+    const unit = { x: delta.x / length, y: delta.y / length };
+    const dominant = Math.abs(desired.y) > Math.abs(desired.x)
+      ? desired.y * Math.sign(unit.y)
+      : desired.x * Math.sign(unit.x);
+    // A small dominant-axis preference keeps "up" choosing an uphill street
+    // over a merely rightward branch at shallow isometric junctions.
+    return desired.x * unit.x + desired.y * unit.y + dominant * 0.4;
+  };
+  let point = nearestPathPoint(start).point;
+  let remaining = travelPixels;
+  let arrivedFrom = "";
+
+  for (let guard = 0; guard < 12 && remaining > 0.001; guard += 1) {
+    const atNode = Object.entries(nodes).find(([, node]) => distance(point, node) < 0.001)?.[0];
+    let choices: Array<{ node: string; score: number }>;
+
+    if (atNode) {
+      const neighbours = edges.flatMap(([a, b]) => a === atNode ? [b] : b === atNode ? [a] : []);
+      const forwardNeighbours = neighbours.length > 1 && arrivedFrom
+        ? neighbours.filter((node) => node !== arrivedFrom)
+        : neighbours;
+      choices = forwardNeighbours.map((node) => {
+        const delta = metricDelta(point, nodes[node], stage);
+        return { node, score: directionScore(delta) };
+      });
+    } else {
+      const currentEdge = nearestPathPoint(point).edge;
+      choices = currentEdge.map((node) => {
+        const delta = metricDelta(point, nodes[node], stage);
+        return { node, score: directionScore(delta) };
+      });
+    }
+
+    choices.sort((a, b) => b.score - a.score);
+    const nextNode = choices[0]?.node;
+    if (!nextNode) break;
+    const goal = nodes[nextNode];
+    const segmentLength = metricLength(point, goal, stage);
+    if (remaining < segmentLength) {
+      const progress = remaining / segmentLength;
+      return {
+        x: point.x + (goal.x - point.x) * progress,
+        y: point.y + (goal.y - point.y) * progress,
+      };
+    }
+
+    const previousNode = atNode ?? nearestPathPoint(point).edge.find((node) => node !== nextNode) ?? "";
+    point = { ...goal };
+    remaining -= segmentLength;
+    arrivedFrom = previousNode;
+  }
+
+  return point;
 }
 
 function shortestNodeRoute(start: string, goal: string): string[] {
@@ -238,6 +331,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   const knob = joystick?.querySelector<HTMLElement>(".joystick-knob");
   const interact = root.querySelector<HTMLButtonElement>("#interact-nearby");
   const hotspots = [...root.querySelectorAll<HTMLButtonElement>(".world-hotspot[data-place]")];
+  const buildingEntries = [...root.querySelectorAll<HTMLButtonElement>(".building-entry[data-place]")];
   const background = stage.querySelector<HTMLImageElement>(".world-image");
   const walkCycle = hero.querySelector<SVGSVGElement>(".painted-avatar__world");
 
@@ -280,11 +374,9 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     const stageRect = stage.getBoundingClientRect();
     if (!viewportRect.width || !viewportRect.height || !stageRect.width || !stageRect.height) return;
 
-    const overlaps = (a: DOMRect, b: DOMRect, gap = 8) => !(
-      a.right + gap <= b.left
-      || a.left >= b.right + gap
-      || a.bottom + gap <= b.top
-      || a.top >= b.bottom + gap
+    const overlaps = (a: DOMRect, b: DOMRect, gap = 6) => !(
+      a.right + gap <= b.left || a.left >= b.right + gap
+      || a.bottom + gap <= b.top || a.top >= b.bottom + gap
     );
     const hudRoot = viewport.closest<HTMLElement>(".android-game") ?? root;
     const reserved = [
@@ -294,68 +386,34 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
       hudRoot.querySelector<HTMLElement>(".android-menu"),
       hudRoot.querySelector<HTMLElement>("#joystick"),
       hudRoot.querySelector<HTMLElement>(".android-actions"),
+      hudRoot.querySelector<HTMLElement>(".flash-mission"),
     ].filter((element): element is HTMLElement => Boolean(element && element.offsetParent))
       .map((element) => element.getBoundingClientRect());
-    const placed: DOMRect[] = [];
 
     for (const hotspot of hotspots) {
       const place = hotspot.dataset.place as PlaceId;
       if (!(place in places)) continue;
       const anchor = labelAnchors[place];
-      const halfWidth = Math.max(hotspot.offsetWidth / 2, 30);
-      const halfHeight = Math.max(hotspot.offsetHeight / 2, 22);
-      const desiredX = stageRect.left + stageRect.width * anchor.x / 100;
-      const desiredY = stageRect.top + stageRect.height * (anchor.y - 4) / 100;
-      const clampedX = clamp(
-        desiredX,
-        viewportRect.left + halfWidth + 8,
-        viewportRect.right - halfWidth - 8,
-      );
-      const clampedY = clamp(
-        desiredY,
-        viewportRect.top + halfHeight + 72,
-        viewportRect.bottom - halfHeight - 88,
-      );
-      const directionalOffsets: Partial<Record<PlaceId, Array<[number, number]>>> = {
-        school: [[0, 0], [0, halfHeight * 2 + 26], [halfWidth + 22, halfHeight + 14]],
-        clothes: [[0, 0], [-halfWidth - 22, halfHeight + 10], [0, halfHeight * 2 + 18]],
-        cinema: [[0, 0], [0, -halfHeight * 2 - 18], [-halfWidth - 22, -halfHeight - 10]],
-      };
-      const offsets = directionalOffsets[place] ?? [
-        [0, 0],
-        [0, halfHeight * 2 + 18],
-        [0, -halfHeight * 2 - 18],
-        [-halfWidth - 22, 0],
-        [halfWidth + 22, 0],
-      ];
-      let safeX = clampedX;
-      let safeY = clampedY;
-      for (const [offsetX, offsetY] of offsets) {
-        const candidateX = clamp(
-          clampedX + offsetX,
-          viewportRect.left + halfWidth + 8,
-          viewportRect.right - halfWidth - 8,
-        );
-        const candidateY = clamp(
-          clampedY + offsetY,
-          viewportRect.top + halfHeight + 72,
-          viewportRect.bottom - halfHeight - 88,
-        );
-        const candidate = new DOMRect(
-          candidateX - halfWidth,
-          candidateY - halfHeight,
-          halfWidth * 2,
-          halfHeight * 2,
-        );
-        if (![...reserved, ...placed].some((rect) => overlaps(candidate, rect))) {
-          safeX = candidateX;
-          safeY = candidateY;
-          placed.push(candidate);
-          break;
-        }
-      }
-      hotspot.style.left = `${((safeX - stageRect.left) / stageRect.width * 100).toFixed(3)}%`;
-      hotspot.style.top = `${((safeY - stageRect.top) / stageRect.height * 100).toFixed(3)}%`;
+      hotspot.style.left = `${anchor.x}%`;
+      hotspot.style.top = `${anchor.y}%`;
+      hotspot.style.display = "";
+      hotspot.hidden = false;
+      const rect = hotspot.getBoundingClientRect();
+      const near = renderDistance(position, places[place]) <= Math.max(210, stageSize.width * 0.25);
+      const onScreen = rect.right > viewportRect.left && rect.left < viewportRect.right
+        && rect.bottom > viewportRect.top && rect.top < viewportRect.bottom;
+      const visible = near && onScreen && !reserved.some((area) => overlaps(rect, area));
+      hotspot.hidden = !visible;
+      hotspot.disabled = !visible;
+      hotspot.style.display = visible ? "" : "none";
+      hotspot.setAttribute("aria-hidden", String(!visible));
+    }
+
+    for (const entry of buildingEntries) {
+      const place = entry.dataset.place as PlaceId;
+      if (!(place in places)) continue;
+      entry.style.left = `${places[place].x}%`;
+      entry.style.top = `${places[place].y}%`;
     }
   };
 
@@ -488,8 +546,11 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
   const fitStage = () => {
     const rect = viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const width = Math.max(rect.width, rect.height * SOURCE_ASPECT);
-    const height = width / SOURCE_ASPECT;
+    // The wide town is the navigation surface, so every building must remain
+    // visible. Fill the playfield instead of cover-cropping its top/bottom on
+    // extra-wide phones; normalized road and doorway coordinates still align.
+    const width = rect.width;
+    const height = rect.height;
     stageSize = { width, height };
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
@@ -516,12 +577,11 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     });
   }, { signal });
 
-  for (const hotspot of hotspots) {
-    const hotspotPlace = hotspot.dataset.place as PlaceId;
-    hotspot.addEventListener("click", (event) => {
+  for (const target of [...hotspots, ...buildingEntries]) {
+    target.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const place = hotspot.dataset.place as PlaceId;
+      const place = target.dataset.place as PlaceId;
       if (place in places) enterPlace(place);
     }, { signal });
   }
@@ -565,12 +625,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     notifyMovement();
     hero.classList.add("is-walking");
     setWalkFrame(Math.floor(now / WALK_FRAME_MS));
-    if (delta) {
-      setPosition(constrainedPoint({
-        x: position.x + vector.x * MOVE_SPEED_PX * delta / stageSize.width * 100,
-        y: position.y + vector.y * MOVE_SPEED_PX * delta / stageSize.height * 100,
-      }));
-    }
+    if (delta) setPosition(moveAlongStreet(position, vector, MOVE_SPEED_PX * delta, stageSize));
     continuousFrame = requestAnimationFrame(continuousStep);
   };
 

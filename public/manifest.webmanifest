@@ -8,7 +8,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#fff7e9",
   "theme_color": "#ef8d7e",
   "categories": ["education", "games"],

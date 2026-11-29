@@ -57,3 +57,15 @@ Un singur oraș și sezon; următoarele săptămâni reutilizează locațiile ș
 ## Voci și acces fără cont
 
 Butonul „Joacă fără cont” începe aventura locală. Sunt disponibile 12 înregistrări Gemini în română: șase avatare și șase personaje din locații, cu transcript și redare la cerere. Raportul și atelierul au replici text suplimentare; vocile lor nu au fost încă generate. Vezi `docs/VOICES.md`. Configurarea Resend/Supabase este amânată; modul local este independent de aceasta.
+
+## Conversații și activități
+
+Personajele din locații apar frontal, cu replici în bule. Vocea pornește după o secundă la intrare și poate fi oprită din Setări. Fiecare activitate și lecție are propriul popup. Proba hainelor arată un avatar mare; culoarea ținutei apare și în mers.
+
+Întrebările provin dintr-o bancă de 70 de itemi, cu variante pentru gimnaziu și liceu. Ordinea întrebărilor și a opțiunilor este stabilă în aventură și variază la un început nou. Misiunile fulger sunt opționale și recompensate o singură dată pe zi. Ceasul avansează odată cu activitățile; trecerea la ziua următoare este imediată după cerințele afișate.
+
+Jurnalul tranzacțiilor este în Portofel. Atelierul se găsește Acasă. Exportul este un raport Word autentic, cu explicații și fără pseudonim sau e-mail.
+
+## Orientare
+
+Jocul este conceput exclusiv pentru orientare orizontală. În browser, pe un dispozitiv în portret apare invitația de rotire; butonul de ecran complet încearcă blocarea orientării dacă browserul o permite. Manifestul PWA folosește landscape, iar proiectul Android permite cele două orientări orizontale.

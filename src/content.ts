@@ -102,6 +102,33 @@ const upper: Record<string, Question[]> = {
   ],
 };
 
+const extraFinancial: Record<Level, Question[]> = {
+  lower: [
+    q('f-l-1a', subjects[3], 'Vinzi 6 semne de carte cu 5 lei bucata. Materialele au costat 12 lei. Care este profitul?', ['18 lei', '30 lei', '42 lei'], 0, 'Incasarile sunt 30 lei, iar profitul este 30 minus 12, adica 18 lei.'),
+    q('f-l-2a', subjects[3], 'Ai 45 lei pentru materiale. Trei seturi costa cate 12 lei. Cat ramane?', ['9 lei', '21 lei', '33 lei'], 0, 'Cele trei seturi costa 36 lei, deci din buget raman 9 lei.'),
+    q('f-l-3a', subjects[3], 'La un mic targ, incasarile sunt 70 lei, iar costurile 48 lei. Afacerea are...', ['profit de 22 lei', 'pierdere de 22 lei', 'profit de 118 lei'], 0, 'Profitul se calculeaza scazand costurile din incasari: raman 22 lei.'),
+    q('f-l-4a', subjects[3], 'Doua idei costa la fel. Cum alegi mai responsabil?', ['Compari utilitatea si calitatea', 'Alegi ambalajul mai stralucitor', 'Cumperi ambele fara plan'], 0, 'Cand pretul este egal, utilitatea, calitatea si durata de folosire ajuta comparatia.'),
+    q('f-l-5a', subjects[3], 'Un client cere 8 bratari, dar poti realiza sigur doar 5 pana vineri. Ce promiti?', ['5, cu un termen realist', '8, chiar daca nu le poti termina', 'Orice numar, fara termen'], 0, 'O promisiune realista protejeaza increderea clientului si calitatea produselor.'),
+    q('f-l-1b', subjects[3], 'Primesti 50 lei. Pui 10 lei in rezerva si folosesti 25 lei pentru nevoi. Cat este disponibil?', ['15 lei', '25 lei', '35 lei'], 0, 'Disponibilul este ce ramane dupa nevoi si rezerva: 15 lei.'),
+    q('f-l-2b', subjects[3], 'Un produs costa 4 lei de realizat. La ce pret obtii un profit de 3 lei pe bucata?', ['7 lei', '4 lei', '1 leu'], 0, 'Pretul acopera cei 4 lei cost si cei 3 lei profit: 7 lei.'),
+    q('f-l-3b', subjects[3], 'Ai produs 10 felicitari, dar ai vandut 7. Cele 3 ramase sunt...', ['stoc nevandut', 'profit garantat', 'venit deja incasat'], 0, 'Produsele nevandute raman in stoc si nu devin venit pana la vanzare.'),
+    q('f-l-4b', subjects[3], 'Ce intrebare testeaza o idee de mica afacere?', ['Cine ar folosi produsul si de ce?', 'Ce culoare imi place doar mie?', 'Cum cheltuiesc tot bugetul?'], 0, 'O idee buna porneste de la o nevoie reala a unor clienti.'),
+    q('f-l-5b', subjects[3], 'De ce notezi fiecare incasare si cheltuiala?', ['Ca sa stii daca ai profit', 'Ca sa para lista mai lunga', 'Ca sa uiti costurile'], 0, 'Evidenta completa arata rezultatul real si te ajuta sa planifici.'),
+  ],
+  upper: [
+    q('f-u-1a', subjects[3], 'O microafacere are venituri de 2.400 lei si costuri de 1.650 lei. Care este marja profitului?', ['31,25%', '45,5%', '68,75%'], 0, 'Profitul este 750 lei, iar 750 raportat la 2.400 inseamna 31,25%.'),
+    q('f-u-2a', subjects[3], 'Costul variabil este 18 lei pe produs, iar pretul 30 lei. Cate produse acopera un cost fix de 120 lei?', ['10', '7', '4'], 0, 'Contributia este 12 lei pe produs; pragul este 120 impartit la 12, adica 10 produse.'),
+    q('f-u-3a', subjects[3], 'Cererea estimata este 40 de unitati. Ce reduce riscul de stoc nevandut?', ['Un lot pilot mai mic', 'Productia maxima fara test', 'Ignorarea feedbackului'], 0, 'Un lot pilot testeaza cererea cu o expunere financiara mai mica.'),
+    q('f-u-4a', subjects[3], 'Un client plateste in 30 de zile, dar materialele se achita azi. Ce trebuie planificat?', ['Fluxul de numerar', 'Doar sigla', 'Numarul de aprecieri'], 0, 'O afacere profitabila poate ramane temporar fara numerar daca platile vin mai tarziu.'),
+    q('f-u-5a', subjects[3], 'Care este un cost de oportunitate al participarii la un targ sambata?', ['Timpul care nu mai poate fi folosit pentru alt proiect', 'Doar suma din casa', 'Orice venit viitor'], 0, 'Costul de oportunitate este cea mai buna alternativa la care renunti.'),
+    q('f-u-1b', subjects[3], 'Vinzi 80 de unitati la 25 lei. Retururile sunt 5% din venit. Care este venitul net?', ['1.900 lei', '1.950 lei', '2.000 lei'], 0, 'Venitul brut este 2.000 lei, iar retururile sunt 100 lei; raman 1.900 lei.'),
+    q('f-u-2b', subjects[3], 'Doi furnizori ofera acelasi pret. Ce criteriu este relevant?', ['Calitatea si termenul de livrare', 'Fontul din reclama', 'Primul rezultat sponsorizat'], 0, 'Fiabilitatea, calitatea si livrarea pot schimba costul real.'),
+    q('f-u-3b', subjects[3], 'O reducere creste vanzarile, dar fiecare produs ajunge sub cost. Ce verifici?', ['Profitul total, nu doar volumul', 'Doar numarul de comenzi', 'Doar reactiile online'], 0, 'Mai multe vanzari nu ajuta daca pierderea pe unitate face rezultatul total negativ.'),
+    q('f-u-4b', subjects[3], 'Ce face o estimare de vanzari responsabila?', ['Foloseste date si noteaza ipotezele', 'Promite mereu maximul', 'Exclude orice cost'], 0, 'O prognoza utila explica datele, ipotezele si incertitudinea.'),
+    q('f-u-5b', subjects[3], 'De ce separi banii personali de cei ai proiectului?', ['Pentru evidenta clara si decizii corecte', 'Pentru a dubla automat profitul', 'Pentru a evita orice buget'], 0, 'Separarea previne confundarea cheltuielilor personale cu cele comerciale.'),
+  ],
+};
+
 function levelForGrade(grade: string): Level {
   const normalized = grade.trim().toUpperCase().replace(/^CLASA\s+(A\s+)?/, '');
   if (/^V\s*[–-]\s*VIII$/.test(normalized)) return 'lower';
@@ -114,15 +141,89 @@ function levelForGrade(grade: string): Level {
   return parsed <= 8 ? 'lower' : 'upper';
 }
 
-export function getQuestion(day: number, subject: string, grade: string): Question {
+function stableIndex(key: string, length: number) {
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % length;
+}
+
+function questionPool(level: Level, subject: string) {
+  const bank = level === 'lower' ? lower : upper;
+  return subject === subjects[3]
+    ? [...bank[subject], ...extraFinancial[level]]
+    : [...bank[subject]];
+}
+
+function keyedQuestion(
+  pool: Question[],
+  day: number,
+  selectionKey: string | number,
+  salt: string,
+) {
+  const rawKey = String(selectionKey);
+  const daySuffix = /^(.*):([1-9]\d*)$/.exec(rawKey);
+  const adventureKey = daySuffix?.[1] ?? rawKey;
+  const sequenceDay = daySuffix ? Number(daySuffix[2]) : day;
+  const ordered = pool
+    .map((question) => ({
+      question,
+      score: stableIndex(`${salt}|${adventureKey}|${question.id}`, 0x7fffffff),
+    }))
+    .sort((a, b) => a.score - b.score || a.question.id.localeCompare(b.question.id));
+  const source = ordered[(sequenceDay - 1) % ordered.length].question;
+  const options = source.options.map((option, originalIndex) => ({ option, originalIndex }));
+  for (let index = options.length - 1; index > 0; index -= 1) {
+    const swap = stableIndex(`${salt}|${rawKey}|${source.id}|option:${index}`, index + 1);
+    [options[index], options[swap]] = [options[swap], options[index]];
+  }
+  return {
+    ...source,
+    options: options.map(({ option }) => option),
+    correct: options.findIndex(({ originalIndex }) => originalIndex === source.correct),
+  };
+}
+
+export function getQuestion(
+  day: number,
+  subject: string,
+  grade: string,
+  selectionKey?: string | number,
+): Question {
   if (!Number.isInteger(day) || day < 1 || day > 5) {
     throw new RangeError('Ziua trebuie să fie un număr întreg între 1 și 5.');
   }
   if (!subjects.includes(subject)) {
     throw new RangeError(`Materia necunoscută: ${subject}.`);
   }
-  const bank = levelForGrade(grade) === 'lower' ? lower : upper;
-  return bank[subject][day - 1];
+  const level = levelForGrade(grade);
+  const bank = level === 'lower' ? lower : upper;
+  if (selectionKey === undefined) return bank[subject][day - 1];
+  return keyedQuestion(
+    questionPool(level, subject),
+    day,
+    selectionKey,
+    `${subject}|${level}`,
+  );
+}
+
+export function getFlashMission(
+  day: number,
+  grade: string,
+  selectionKey: string | number = 'default',
+): Question {
+  if (!Number.isInteger(day) || day < 1 || day > 5) {
+    throw new RangeError('Ziua trebuie sa fie un numar intreg intre 1 si 5.');
+  }
+  const level = levelForGrade(grade);
+  return keyedQuestion(
+    questionPool(level, subjects[3]),
+    day,
+    selectionKey,
+    `flash|${level}`,
+  );
 }
 
 export const days: {

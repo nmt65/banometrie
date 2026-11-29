@@ -12,9 +12,9 @@ Din acest motiv, sursa Android poate fi generată și sincronizată, dar un APK 
 - Identificator Android: `ro.panavineri.lifesimulator`.
 - Nume: `Până Vineri`.
 - Conținut web nativ: directorul Vite `dist`.
-- Orientare Android: portret, configurată în manifestul nativ.
+- Orientare Android: orizontală (sensorLandscape), configurată în manifestul nativ.
 - Fundal nativ: crem `#fff7e9`.
-- PWA: `public/manifest.webmanifest`, ecran complet, orientare portret, iconuri PNG de 192 și 512 px și variantă maskable.
+- PWA: `public/manifest.webmanifest`, ecran complet, orientare orizontală, iconuri PNG de 192 și 512 px și variantă maskable.
 - Proiect Android: generat în `android\`, sincronizat cu build-ul web și personalizat cu icon și splash proprii.
 
 Identificatorul aplicației trebuie confirmat înainte de prima publicare în Play Store; schimbarea lui după publicare creează o aplicație diferită.

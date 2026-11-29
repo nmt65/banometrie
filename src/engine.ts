@@ -198,6 +198,10 @@ export type Action =
     }
   | { type: "business"; quantity: 1 | 3 | 5; unitPrice: 500 | 700 | 900 };
 export type ActionResult = { state: GameState; ok: boolean; message: string };
+export type DayRequirement = {
+  id: "school" | "food" | "emergency";
+  message: string;
+};
 
 const INITIAL_BALANCE = 30_000,
   INITIAL_NEEDS = 20_000,
@@ -270,6 +274,30 @@ export function createGame(p: Profile) {
 }
 export function available(s: GameState) {
   return s.balance - s.needs - s.reserve;
+}
+export function getDayRequirements(s: GameState): DayRequirement[] {
+  if (!s.started || s.finished) return [];
+  const requirements: DayRequirement[] = [];
+  if (s.mode === "story" && !s.schoolDays.includes(s.day))
+    requirements.push({
+      id: "school",
+      message: "Finalizează misiunea de la școală.",
+    });
+  if (!s.fedDays.includes(s.day))
+    requirements.push({
+      id: "food",
+      message: "Asigură hrana pentru ziua de azi.",
+    });
+  if (
+    s.mode === "story" &&
+    s.day === s.rules.emergencyDay &&
+    s.emergency === null
+  )
+    requirements.push({
+      id: "emergency",
+      message: "Rezolvă urgența ghiozdanului.",
+    });
+  return requirements;
 }
 const clone = (s: GameState): GameState => structuredClone(s);
 const yes = (state: GameState, message: string): ActionResult => ({
@@ -810,16 +838,12 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       return yes(n, "Hrana a fost oferită în natură.");
     }
     case "endDay": {
-      if (state.mode === "story" && !state.schoolDays.includes(state.day))
-        return no(state, "Finalizează școala.");
-      if (!state.fedDays.includes(state.day))
-        return no(state, "Asigură hrana.");
-      if (
-        state.mode === "story" &&
-        state.day === state.rules.emergencyDay &&
-        state.emergency === null
-      )
-        return no(state, "Rezolvă urgența.");
+      const requirements = getDayRequirements(state);
+      if (requirements.length)
+        return no(
+          state,
+          requirements.map((requirement) => requirement.message).join(" "),
+        );
       const n = clone(state);
       if (n.day % 5 === 0 && !n.reports.some((r) => r.toDay === n.day))
         n.reports.push(weekReport(n));
