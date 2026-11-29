@@ -37,6 +37,7 @@ function client(
       }),
       signUp: vi.fn(),
       signInWithPassword: vi.fn(),
+      resend: vi.fn(),
       signOut: vi.fn(),
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
@@ -314,6 +315,135 @@ describe("cont și salvare cloud", () => {
     });
   });
 
+  it("arată pagini separate pentru creare cont și recuperarea parolei", async () => {
+    const mock = client(null);
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify: vi.fn(), render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+
+    expect(renderAccount()).toContain('data-action="account-show-signup"');
+    await handleAccountAction("account-show-signup", { closest: () => null } as unknown as HTMLElement, hooks);
+    expect(renderAccount()).toContain("Creează contul opțional");
+    expect(renderAccount()).toContain('data-action="account-signup"');
+
+    await handleAccountAction("account-show-reset", { closest: () => null } as unknown as HTMLElement, hooks);
+    expect(renderAccount()).toContain("Recuperează parola");
+    expect(renderAccount()).toContain('data-action="account-send-reset"');
+  });
+
+  it("după creare oferă retrimiterea confirmării cu aceeași adresă", async () => {
+    const mock = client(null);
+    (mock.value.auth.signUp as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { session: null }, error: null });
+    (mock.value.auth.resend as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {}, error: null });
+    const notify = vi.fn();
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify, render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+    const root = { querySelector: (selector: string) => ({ value: selector === "#account-email" ? "elev@example.ro" : "parola-sigura" }) };
+    const target = { closest: () => root } as unknown as HTMLElement;
+
+    await handleAccountAction("account-signup", target, hooks);
+    expect(renderAccount()).toContain("Verifică adresa de e-mail");
+    expect(renderAccount()).toContain('data-action="account-resend-confirmation"');
+    await handleAccountAction("account-resend-confirmation", { closest: () => null } as unknown as HTMLElement, hooks);
+
+    expect(mock.value.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "elev@example.ro",
+      options: { emailRedirectTo: "" },
+    });
+    expect(notify).toHaveBeenCalledWith("Dacă adresa poate fi confirmată, un mesaj nou este pe drum.");
+  });
+
+  it("afișează același rezultat sigur după orice cerere validă de resetare", async () => {
+    const mock = client(null);
+    (mock.value.auth.resetPasswordForEmail as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {}, error: null });
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify: vi.fn(), render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+    const root = { querySelector: () => ({ value: "necunoscut@example.ro" }) };
+
+    await handleAccountAction("account-send-reset", { closest: () => root } as unknown as HTMLElement, hooks);
+
+    expect(renderAccount()).toContain("Verifică mesajele primite");
+    expect(renderAccount()).toContain("Dacă există un cont pentru adresă");
+    expect(renderAccount()).not.toContain("necunoscut@example.ro");
+  });
+
+  it("nu pretinde că resetarea a fost trimisă când serviciul de e-mail eșuează", async () => {
+    const mock = client(null);
+    (mock.value.auth.resetPasswordForEmail as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: {},
+      error: { status: 500, code: "unexpected_failure", message: "Error sending recovery email" },
+    });
+    const notify = vi.fn();
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify, render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+    await handleAccountAction("account-show-reset", { closest: () => null } as unknown as HTMLElement, hooks);
+    const root = { querySelector: () => ({ value: "elev@example.ro" }) };
+
+    await handleAccountAction("account-send-reset", { closest: () => root } as unknown as HTMLElement, hooks);
+
+    expect(renderAccount()).toContain("Recuperează parola");
+    expect(renderAccount()).not.toContain("Verifică mesajele primite");
+    expect(notify).toHaveBeenCalledWith("Mesajul nu a putut fi trimis acum. Încearcă din nou mai târziu.");
+  });
+
+  it("raportează limita de retrimitere fără a confirma existența adresei", async () => {
+    const mock = client(null);
+    (mock.value.auth.signUp as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { session: null }, error: null });
+    (mock.value.auth.resend as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: {},
+      error: { status: 429, code: "over_email_send_rate_limit", message: "Email rate limit exceeded" },
+    });
+    const notify = vi.fn();
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify, render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+    const root = { querySelector: (selector: string) => ({ value: selector === "#account-email" ? "elev@example.ro" : "parola-sigura" }) };
+    await handleAccountAction("account-signup", { closest: () => root } as unknown as HTMLElement, hooks);
+
+    await handleAccountAction("account-resend-confirmation", { closest: () => null } as unknown as HTMLElement, hooks);
+
+    expect(notify).toHaveBeenLastCalledWith("Ai cerut prea multe mesaje într-un timp scurt. Încearcă din nou mai târziu.");
+    expect(notify).not.toHaveBeenCalledWith("Dacă adresa poate fi confirmată, un mesaj nou este pe drum.");
+  });
+
+  it("validează adresa și parola de creare înainte de apelul extern", async () => {
+    const mock = client(null);
+    const notify = vi.fn();
+    const hooks = { getGame: () => null, setGame: vi.fn(), notify, render: vi.fn() };
+    initAccount(hooks, { client: mock.value });
+    const invalidEmail = { querySelector: (selector: string) => ({ value: selector === "#account-email" ? "nu-e-email" : "parola-sigura" }) };
+    await handleAccountAction("account-signup", { closest: () => invalidEmail } as unknown as HTMLElement, hooks);
+    expect(mock.value.auth.signUp).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenLastCalledWith("Introdu o adresă de e-mail validă.");
+
+    const shortPassword = { querySelector: (selector: string) => ({ value: selector === "#account-email" ? "elev@example.ro" : "scurta" }) };
+    await handleAccountAction("account-signup", { closest: () => shortPassword } as unknown as HTMLElement, hooks);
+    expect(mock.value.auth.signUp).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenLastCalledWith("Parola trebuie să aibă cel puțin 8 caractere.");
+  });
+
+  it("deschide contul și explică un link de recuperare expirat", () => {
+    vi.stubGlobal("location", {
+      hash: "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+      search: "",
+      origin: "https://joc.example",
+      pathname: "/",
+    });
+    const replaceState = vi.fn();
+    vi.stubGlobal("history", { state: null, replaceState });
+    const mock = client(null);
+    const showAccount = vi.fn();
+    initAccount(
+      { getGame: () => null, setGame: vi.fn(), notify: vi.fn(), render: vi.fn(), showAccount },
+      { client: mock.value },
+    );
+
+    expect(showAccount).toHaveBeenCalledOnce();
+    expect(renderAccount()).toContain("Linkul nu mai este valabil");
+    expect(renderAccount()).toContain('data-action="account-show-reset"');
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/");
+    vi.unstubAllGlobals();
+  });
+
   it("reîncarcă revizia cloud după schimbarea parolei din recuperare", async () => {
     const mock = client(null);
     let callback: ((event: string, session: any) => void) | undefined;
@@ -349,7 +479,8 @@ describe("cont și salvare cloud", () => {
       closest: () => root,
     } as unknown as HTMLElement);
     expect(mock.value.from).toHaveBeenCalledWith("game_saves");
-    expect(renderAccount()).toContain("Sincronizare activă");
+    expect(renderAccount()).toContain("Parola a fost schimbată");
+    expect(renderAccount()).toContain('data-action="account-success-close"');
   });
 
   it("nu deloghează contul nou când ștergerea contului vechi răspunde târziu", async () => {

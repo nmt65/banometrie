@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Pentru distribuția statică: `npm run build`. Directorul `dist` conține jocul web, cache-ul offline și `Joaca-Pana-Vineri.html`, un export independent. Versiunea web funcționează fără instalare; offline necesită încărcarea inițială și finalizarea cache-ului. Fișierul independent poate avea limitări de salvare în unele browsere.
+Pentru distribuția statică: `npm run build`. Directorul `dist` conține jocul web și service worker-ul. Jocul funcționează fără instalare. Pentru offline, deschide Setări → Descarcă pentru offline și așteaptă confirmarea finalizării; dimensiunea și progresul sunt afișate. Codul contului și al exportului Word se încarcă la cerere. Nu mai este generat un fișier HTML autonom.
 
 ## Ritmul jocului
 

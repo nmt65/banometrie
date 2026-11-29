@@ -265,15 +265,47 @@ describe("episodul de cinci zile", () => {
     state = act(state, { type: "reserve", amount: 1_000 });
     expect(state).toMatchObject({ balance: 30_000, reserve: 3_000 });
     expect(available(state)).toBe(7_000);
+    expect(state.history.at(-1)).toEqual({
+      day: 1,
+      label: "Alocare în rezervă",
+      amount: 0,
+      kind: "reserve",
+      transferredAmount: 1_000,
+    });
     state = act(state, { type: "reserve", amount: -500 });
     expect(state).toMatchObject({ balance: 30_000, reserve: 2_500 });
     expect(available(state)).toBe(7_500);
+    expect(state.history.at(-1)).toEqual({
+      day: 1,
+      label: "Eliberare din rezervă",
+      amount: 0,
+      kind: "reserve",
+      transferredAmount: -500,
+    });
+    expect(validateSave(JSON.parse(JSON.stringify(state)))).toEqual(state);
 
     for (const amount of [100_000, -100_000, 0, 1.5, Number.NaN]) {
       const invalid = applyAction(state, { type: "reserve", amount });
       expect(invalid.ok).toBe(false);
       expect(invalid.state).toBe(state);
     }
+  });
+
+  it("restaurează sigur transferurile vechi din etichete fără a le confunda cu bani noi", () => {
+    const state: any = act(createGame(profile), { type: "start" });
+    state.reserve += 700;
+    state.history.push({
+      day: 1,
+      label: "Transfer în rezervă: 700",
+      amount: 0,
+      kind: "reserve",
+    });
+
+    const restored = validateSave(state);
+    expect(restored?.reserve).toBe(2_700);
+
+    state.history.at(-1).label = "Transfer în rezervă: 7 lei";
+    expect(validateSave(state)).toBeNull();
   });
 
   it.each([

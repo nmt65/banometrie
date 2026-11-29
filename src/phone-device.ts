@@ -184,5 +184,5 @@ export function renderRideOffer(game: GameState, to: PlaceId): string {
     const providerName = provider === 'bolt' ? 'Bolt' : 'Uber';
     const priceLabel = price === null ? 'Indisponibil' : money(price);
     return `<button data-action="ride-confirm" data-place="${to}" data-provider="${provider}"${canPay ? ` aria-label="Confirmă ${providerName}, cost ${priceLabel}"` : ' disabled'}><span class="ride-provider ride-provider--${provider}">${provider === 'bolt' ? 'B' : 'U'}</span><span><strong>${providerName}</strong><small>${canPay ? `Confirmă cursa · cost ${priceLabel}` : 'Cursa nu poate fi confirmată'}</small></span><b><small>Cost</small>${priceLabel}</b></button>`;
-  }).join('')}</div>${offers.every(({ price }) => price === null || available(game) < price) ? '<p class="ride-warning">Nu ai suficienți bani disponibili după nevoi și rezervă.</p>' : ''}<button class="phone-decision-back" data-action="phone-app" data-app="rides">‹ Înapoi la curse</button></section>`;
+  }).join('')}</div>${offers.every(({ price }) => price === null || available(game) < price) ? '<p class="ride-warning">Nu ai suficienți bani disponibili după nevoi și rezervă.</p>' : ''}<button class="phone-decision-back" data-action="walk-free" data-place="${to}">Pe jos, gratuit</button></section>`;
 }

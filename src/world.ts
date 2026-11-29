@@ -24,7 +24,10 @@ export type WorldController = (() => void) & {
 // The path is deliberately narrower than the painted street. This keeps the
 // character's feet on the cobbles instead of allowing shortcuts through the
 // fountain beds and building forecourts.
-const INTERACT_RADIUS = 22;
+// Keep entry local to the facade. The previous 22% radius reached across a
+// large part of the map, so a player on the ring road could enter a building
+// without walking to it. Ride stops are deliberately placed within 10%.
+export const INTERACT_RADIUS = 10;
 const MOVE_SPEED_PX = 90;
 const RIDE_SPEED_PX = 180;
 const WALK_FRAME_MS = 125;
@@ -34,8 +37,9 @@ const WALK_FRAME_COUNT = 6;
 const BOARDING_DURATION_MS = 650;
 const AUDIBLE_ARRIVAL_TAIL_MS = 400;
 
-export function rideArrivalDelay(carSound: boolean, reducedMotion: boolean) {
-  return carSound && !reducedMotion ? AUDIBLE_ARRIVAL_TAIL_MS : 0;
+export function rideArrivalDelay(carSound: boolean, _reducedMotion: boolean) {
+  // Reduced motion removes travel animation, not explicitly enabled sound.
+  return carSound ? AUDIBLE_ARRIVAL_TAIL_MS : 0;
 }
 
 // Navigation coordinates are measured in the original 1672 x 941 painting.
@@ -58,6 +62,19 @@ export const TOWN_PLACES: Record<PlaceId, Point> = {
 };
 
 const places = TOWN_PLACES;
+
+// Cars stop on the painted pavement, never on a doorstep or staircase. The
+// walking interaction radius still lets the passenger enter the destination.
+export const TOWN_RIDE_STOPS: Record<PlaceId, Point> = {
+  school: sourcePoint(835, 250),
+  home: sourcePoint(438, 340),
+  market: sourcePoint(410, 686),
+  clothes: sourcePoint(1300, 301),
+  bank: sourcePoint(1270, 550),
+  cinema: sourcePoint(1300, 798),
+};
+
+const rideStops = TOWN_RIDE_STOPS;
 
 // Labels remain visually above each facade even though navigation targets the
 // actual doorstep/ground plane farther down the illustration.
@@ -112,6 +129,7 @@ const nodes: Record<string, Point> = {
   ringWest: sourcePoint(583, 400),
   ringWestNorth: sourcePoint(603, 347),
   ringNorthWest: sourcePoint(690, 309),
+  ringNorthWestCurve: sourcePoint(758, 296),
   ringNorth: sourcePoint(833, 290),
   ringNorthEast: sourcePoint(955, 306),
   ringEastNorth: sourcePoint(1046, 342),
@@ -134,10 +152,12 @@ const nodes: Record<string, Point> = {
   bankBend: sourcePoint(1038, 597),
   bankApproach: sourcePoint(1155, 579),
   bankPlaza: sourcePoint(1270, 550),
+  bankDoorCurve: sourcePoint(1335, 530),
   cinemaFork: sourcePoint(900, 628),
   cinemaBend: sourcePoint(982, 663),
   cinemaApproach: sourcePoint(1071, 717),
   cinemaCurve: sourcePoint(1176, 772),
+  cinemaOuterCurve: sourcePoint(1238, 791),
   cinemaPlaza: sourcePoint(1300, 798),
   school: places.school,
   home: places.home,
@@ -164,7 +184,8 @@ const edges: Array<[string, string]> = [
   ["ringWestSouth", "ringWest"],
   ["ringWest", "ringWestNorth"],
   ["ringWestNorth", "ringNorthWest"],
-  ["ringNorthWest", "ringNorth"],
+  ["ringNorthWest", "ringNorthWestCurve"],
+  ["ringNorthWestCurve", "ringNorth"],
   ["ringNorth", "ringNorthEast"],
   ["ringNorthEast", "ringEastNorth"],
   ["ringEastNorth", "ringEast"],
@@ -191,12 +212,14 @@ const edges: Array<[string, string]> = [
   ["bankFork", "bankBend"],
   ["bankBend", "bankApproach"],
   ["bankApproach", "bankPlaza"],
-  ["bankPlaza", "bank"],
+  ["bankPlaza", "bankDoorCurve"],
+  ["bankDoorCurve", "bank"],
   ["lower", "cinemaFork"],
   ["cinemaFork", "cinemaBend"],
   ["cinemaBend", "cinemaApproach"],
   ["cinemaApproach", "cinemaCurve"],
-  ["cinemaCurve", "cinemaPlaza"],
+  ["cinemaCurve", "cinemaOuterCurve"],
+  ["cinemaOuterCurve", "cinemaPlaza"],
   ["cinemaPlaza", "cinema"],
 ];
 
@@ -230,6 +253,11 @@ export function rideSpriteForDelta(delta: Point) {
   };
 }
 
+export function joystickKnobTransform(offset: Point) {
+  if (!offset.x && !offset.y) return "translate(-50%, -50%)";
+  return `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`;
+}
+
 function projectionOnSegment(point: Point, a: Point, b: Point): Point {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -254,6 +282,25 @@ function nearestPathPoint(point: Point) {
     }
   }
   return best;
+}
+
+// Cars may use the road graph but never its short terminal spurs onto stairs
+// and doorsteps. A passenger already at a facade walks to that building's
+// known pavement stop; elsewhere pickup is projected onto a driveable street.
+export function ridePickupPoint(point: Point): Point {
+  const entrance = (Object.entries(places) as Array<[PlaceId, Point]>)
+    .find(([, door]) => distance(point, door) <= INTERACT_RADIUS);
+  if (entrance) return {...rideStops[entrance[0]]};
+
+  const terminalNodes = new Set<PlaceId>(Object.keys(places) as PlaceId[]);
+  let best = {point: {...nodes.spawn}, distance: Number.POSITIVE_INFINITY};
+  for (const edge of edges) {
+    if (terminalNodes.has(edge[0] as PlaceId) || terminalNodes.has(edge[1] as PlaceId)) continue;
+    const projected = projectionOnSegment(point, nodes[edge[0]], nodes[edge[1]]);
+    const candidateDistance = distance(point, projected);
+    if (candidateDistance < best.distance) best = {point: projected, distance: candidateDistance};
+  }
+  return best.point;
 }
 
 function constrainedPoint(point: Point): Point {
@@ -285,11 +332,12 @@ function projectionOnSegmentMetric(point: Point, a: Point, b: Point, stage: Stag
 }
 
 function nearestRoadPointMetric(point: Point, stage: StageSize) {
-  let best = {point: nodes.spawn, distance: Number.POSITIVE_INFINITY};
-  for (const [from, to] of edges) {
+  let best = {point: nodes.spawn, distance: Number.POSITIVE_INFINITY, edge: edges[0]};
+  for (const edge of edges) {
+    const [from, to] = edge;
     const projected = projectionOnSegmentMetric(point, nodes[from], nodes[to], stage);
     const candidateDistance = metricLength(point, projected, stage);
-    if (candidateDistance < best.distance) best = {point: projected, distance: candidateDistance};
+    if (candidateDistance < best.distance) best = {point: projected, distance: candidateDistance, edge};
   }
   return best;
 }
@@ -340,9 +388,46 @@ export function moveAlongStreet(
     if (nearestRoadPointMetric(candidate, stage).distance <= roadHalfWidth) inside = progress;
     else outside = progress;
   }
-  return {
+  const collision = {
     x: current.x + (target.x - current.x) * inside,
     y: current.y + (target.y - current.y) * inside,
+  };
+
+  // Preserve the component that still points along the kerb. This is ordinary
+  // collision sliding: it cannot reverse input, jump branches or add distance.
+  const nearest = nearestRoadPointMetric(collision, stage);
+  const [edgeFrom, edgeTo] = nearest.edge;
+  const tangentMetric = metricDelta(nodes[edgeFrom], nodes[edgeTo], stage);
+  const tangentLength = Math.hypot(tangentMetric.x, tangentMetric.y);
+  if (!tangentLength) return collision;
+  let tangent = {x: tangentMetric.x / tangentLength, y: tangentMetric.y / tangentLength};
+  let along = desired.x * tangent.x + desired.y * tangent.y;
+  if (along < 0) {
+    tangent = {x: -tangent.x, y: -tangent.y};
+    along = -along;
+  }
+  if (along <= 0.01) return collision;
+  const slidePixels = travelPixels * (1 - inside) * along;
+  const slideTarget = {
+    x: clamp(collision.x + tangent.x * slidePixels / stage.width * 100),
+    y: clamp(collision.y + tangent.y * slidePixels / stage.height * 100),
+  };
+  if (nearestRoadPointMetric(slideTarget, stage).distance <= roadHalfWidth + 0.01) return slideTarget;
+
+  let slideInside = 0;
+  let slideOutside = 1;
+  for (let iteration = 0; iteration < 12; iteration += 1) {
+    const progress = (slideInside + slideOutside) / 2;
+    const candidate = {
+      x: collision.x + (slideTarget.x - collision.x) * progress,
+      y: collision.y + (slideTarget.y - collision.y) * progress,
+    };
+    if (nearestRoadPointMetric(candidate, stage).distance <= roadHalfWidth + 0.01) slideInside = progress;
+    else slideOutside = progress;
+  }
+  return {
+    x: collision.x + (slideTarget.x - collision.x) * slideInside,
+    y: collision.y + (slideTarget.y - collision.y) * slideInside,
   };
 }
 
@@ -719,7 +804,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
       const scale = length > radius ? radius / length : 1;
       const x = dx * scale;
       const y = dy * scale;
-      knob.style.transform = `translate(${x}px, ${y}px)`;
+      knob.style.transform = joystickKnobTransform({x, y});
       joystickVector = { x: x / radius, y: y / radius };
       startContinuous();
     };
@@ -727,7 +812,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
       if (event.pointerId !== joystickPointer) return;
       joystickPointer = null;
       joystickVector = { x: 0, y: 0 };
-      knob.style.transform = "translate(0px, 0px)";
+      knob.style.transform = joystickKnobTransform({x: 0, y: 0});
     };
     joystick.addEventListener("pointerdown", (event) => {
       if (riding) return;
@@ -770,7 +855,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
     keys.clear();
     joystickVector = { x: 0, y: 0 };
     joystickPointer = null;
-    if (knob) knob.style.transform = "translate(0px, 0px)";
+    if (knob) knob.style.transform = joystickKnobTransform({x: 0, y: 0});
     cancelAnimationFrame(continuousFrame);
     continuousFrame = 0;
     continuousLast = 0;
@@ -786,8 +871,8 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
 
   const finishRide = (place: PlaceId, onArrive?: () => void) => {
     if (options.carSound !== false) carAudio.phase("arrival");
-    placeCar(places[place]);
-    setPosition(places[place]);
+    placeCar(rideStops[place]);
+    setPosition(rideStops[place]);
     car.dataset.phase = "parked";
     hero.style.visibility = "";
     hero.classList.remove("is-boarding-ride");
@@ -821,8 +906,9 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
     persistedCarProvider = provider;
 
     const passengerPosition = {...position};
-    const pickupRoute = routeBetween(persistedCarPosition, passengerPosition);
-    const drivingRoute = routeBetween(passengerPosition, places[place]);
+    const pickupPosition = ridePickupPoint(passengerPosition);
+    const pickupRoute = routeBetween(persistedCarPosition, pickupPosition);
+    const drivingRoute = routeBetween(pickupPosition, rideStops[place]);
     const routeMetrics = (route: Point[]) => {
       const segments = route.slice(1).map((point, index) => renderDistance(route[index], point));
       return {segments, total: segments.reduce((sum, length) => sum + length, 0)};
@@ -890,17 +976,38 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
 
     const beginBoarding = () => {
       if (options.carSound !== false) carAudio.phase("boarding");
-      placeCar(passengerPosition);
-      cameraFocus = passengerPosition;
+      placeCar(pickupPosition);
+      cameraFocus = pickupPosition;
       updateCamera();
       car.dataset.phase = "boarding";
       root.classList.add("is-ride-boarding");
       hero.classList.add("is-boarding-ride");
-      if (!durations.boarding) beginDriving();
-      else enterTimer = window.setTimeout(() => {
-        enterTimer = 0;
+      if (!durations.boarding) {
+        setPosition(pickupPosition);
         beginDriving();
-      }, durations.boarding);
+        return;
+      }
+
+      // The passenger visibly walks from the entrance to the curb during the
+      // existing boarding phase; no extra wait and no doorway teleport.
+      const started = performance.now();
+      hero.classList.add("is-walking");
+      const approachCurb = (now: number) => {
+        const progress = clamp((now - started) / durations.boarding, 0, 1);
+        setPosition({
+          x: passengerPosition.x + (pickupPosition.x - passengerPosition.x) * progress,
+          y: passengerPosition.y + (pickupPosition.y - passengerPosition.y) * progress,
+        });
+        setWalkFrame(Math.floor((now - started) / WALK_FRAME_MS) % WALK_FRAME_COUNT);
+        if (progress < 1) animationFrame = requestAnimationFrame(approachCurb);
+        else {
+          animationFrame = 0;
+          hero.classList.remove("is-walking");
+          setWalkFrame(0);
+          beginDriving();
+        }
+      };
+      animationFrame = requestAnimationFrame(approachCurb);
     };
 
     const initialDelta = pickupRoute[1]
@@ -930,7 +1037,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): WorldContr
     cancelAnimationFrame(continuousFrame);
     continuousFrame = 0;
     keys.clear();
-    if (knob) knob.style.transform = "translate(0px, 0px)";
+    if (knob) knob.style.transform = joystickKnobTransform({x: 0, y: 0});
     setWalkFrame(0);
     hero.style.visibility = "";
     hero.classList.remove("is-boarding-ride");

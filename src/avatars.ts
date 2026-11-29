@@ -20,12 +20,12 @@ const SAFE_COLOUR = /^#[0-9a-f]{6}$/i;
 const DEFAULT_SHIRT = "#9b7bd4";
 const ACCESSORIES = new Set(["none", "glasses", "headphones"]);
 const WALK_ASSETS = [
-  "./painted/walk-0.png",
-  "./painted/walk-1.png",
-  "./painted/walk-2.png",
-  "./painted/walk-3.png",
-  "./painted/walk-4.png",
-  "./painted/walk-5.png",
+  "./painted/walk-0.webp",
+  "./painted/walk-1.webp",
+  "./painted/walk-2.webp",
+  "./painted/walk-3.webp",
+  "./painted/walk-4.webp",
+  "./painted/walk-5.webp",
 ] as const;
 let avatarInstance = 0;
 
@@ -83,7 +83,7 @@ function accessorySvg(accessory: string, style: number, instance: number) {
     const shiftY = [0, -1, 0, 1, 2, -1][style];
     // Fit the band and slim front-facing cups independently. The original
     // object art has wide inward-facing cushions, which would cover the face.
-    return `<defs><image id="${sourceId}" href="./painted/headphones-v2.png" width="1254" height="1254"/></defs><g class="painted-avatar__headphones-art" transform="translate(0 ${shiftY})"><svg x="70" y="17" width="60" height="29" viewBox="66 68 1120 552" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="68" y="41" width="13" height="22" viewBox="66 600 480 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="119" y="41" width="13" height="22" viewBox="726 600 460 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg></g>`;
+    return `<defs><image id="${sourceId}" href="./painted/headphones-v2.webp" width="1254" height="1254"/></defs><g class="painted-avatar__headphones-art" transform="translate(0 ${shiftY})"><svg x="70" y="17" width="60" height="29" viewBox="66 68 1120 552" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="68" y="41" width="13" height="22" viewBox="66 600 480 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg><svg x="119" y="41" width="13" height="22" viewBox="726 600 460 603" preserveAspectRatio="none" overflow="hidden"><use href="#${sourceId}"/></svg></g>`;
   }
   return "";
 }
@@ -113,7 +113,7 @@ function renderAvatar(profile: PaintedAvatarProfile, className: string, portrait
   const worldAlphaId = `pv-world-alpha-${instance}`;
   const atlasX = -col * 200 + shiftX * 2;
   const atlasY = -row * 300;
-  const colourLayer = shirt ? `<svg class="painted-avatar__colour" viewBox="0 0 200 300" preserveAspectRatio="none"><defs><clipPath id="${clipId}"><path d="${garmentPathFor(style)}" fill-rule="evenodd"/></clipPath>${garmentTintFilter(alphaId,shirt,style)}</defs><image href="./painted/avatars.png" x="${atlasX}" y="${atlasY}" width="600" height="600" filter="url(#${alphaId})" clip-path="url(#${clipId})"/></svg>` : "";
+  const colourLayer = shirt ? `<svg class="painted-avatar__colour" viewBox="0 0 200 300" preserveAspectRatio="none"><defs><clipPath id="${clipId}"><path d="${garmentPathFor(style)}" fill-rule="evenodd"/></clipPath>${garmentTintFilter(alphaId,shirt,style)}</defs><image href="./painted/avatars.webp" x="${atlasX}" y="${atlasY}" width="600" height="600" filter="url(#${alphaId})" clip-path="url(#${clipId})"/></svg>` : "";
   // Each town character owns a real six-pose 3×2 cycle. The controller changes
   // this viewBox while moving; frame 0 remains the crisp idle pose.
   const worldColour = shirt ? `<defs><clipPath id="${worldClipId}">${walkingGarmentClip(style)}</clipPath>${garmentTintFilter(worldAlphaId,shirt,style)}</defs><image class="painted-avatar__world-colour" href="${WALK_ASSETS[style]}" width="1254" height="1254" filter="url(#${worldAlphaId})" clip-path="url(#${worldClipId})"/>` : "";

@@ -31,18 +31,5 @@ export function initUIHints(app: HTMLElement): void {
   window.visualViewport?.addEventListener('resize', schedule, { passive: true });
   void document.fonts?.ready.then(schedule);
 
-  let warmed = false;
-  const warmImages: HTMLImageElement[] = [];
-  const warmArt = (event: Event) => {
-    if (warmed || !(event.target instanceof Element)
-      || !event.target.closest('[data-action="create"],[data-action="begin"],[data-action="continue"],[data-action="confirm-new"]')) return;
-    warmed = true;
-    for (const path of ['./painted/interiors.png', './painted/npc-dialogue.png', './painted/bank-empty-v2.png']) {
-      const image = new Image();
-      image.decoding = 'async'; image.src = path;
-      warmImages.push(image);
-    }
-  };
-  app.addEventListener('click', warmArt, true);
   schedule();
 }

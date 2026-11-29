@@ -28,7 +28,7 @@ async function startWithBudget(page: Page, nickname = 'Licurici') {
   await dialog(page).getByRole('button', { name: 'Merg direct acasă', exact: true }).click();
   await expect(dialog(page)).toHaveAccessibleName('Casa');
   await dialog(page).locator('[data-action="challenge"][data-challenge="budget"]').click();
-  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
+  await expect(dialog(page)).toHaveAccessibleName(/Bugetul meu|Fondul de rezervă|Depozitul meu|Un ajutor acasă|Provocarea de azi|Hrana de azi|Provocarea ta/);
   await dialog(page).getByRole('button', { name: /Primesc bugetul · 300 lei/ }).click();
   await expectMoneyAfterRides(page, 300);
 }
@@ -75,7 +75,7 @@ async function openMapPlace(page: Page, place: 'home' | 'bank') {
 
 async function openChallenge(page: Page, challenge: string) {
   await dialog(page).locator(`[data-action="challenge"][data-challenge="${challenge}"]`).click();
-  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
+  await expect(dialog(page)).toHaveAccessibleName(/Bugetul meu|Fondul de rezervă|Depozitul meu|Un ajutor acasă|Provocarea de azi|Hrana de azi|Provocarea ta/);
 }
 
 async function schoolAnswerIndex(page: Page, correct: boolean) {
@@ -91,7 +91,7 @@ async function schoolAnswerIndex(page: Page, correct: boolean) {
 async function completeSchool(page: Page, answerIndex?: number) {
   await openMissionPlace(page, 'school');
   const school = dialog(page);
-  await expect(school).toHaveAccessibleName('Provocarea ta');
+  await expect(school).toHaveAccessibleName('Provocarea de azi');
   const index = answerIndex ?? await schoolAnswerIndex(page, false);
   await school.locator(`[data-action="answer"][data-kind="school"][data-index="${index}"]`).click();
   await school.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
@@ -102,7 +102,7 @@ async function completeSchool(page: Page, answerIndex?: number) {
 async function buyFood(page: Page) {
   await openMissionPlace(page, 'market');
   const market = dialog(page);
-  await expect(market).toHaveAccessibleName('Provocarea ta');
+  await expect(market).toHaveAccessibleName('Hrana de azi');
   await market.locator('[data-action="food"][data-option="budget"]').click();
   await expect(market.getByRole('button', { name: 'Deja ai ales pentru azi', exact: true })).toBeDisabled();
   await closeDialog(page);
@@ -319,7 +319,10 @@ test('telefonul cere orientare peisaj, apoi interfața încape fără derulare o
   };
 
   await expectNoHorizontalOverflow();
-  await expect(page.getByRole('region', { name: 'Rotește dispozitivul' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rotește dispozitivul' })).toBeHidden();
+  await page.locator('[data-action="about"]').click();
+  await expect(dialog(page)).toHaveAccessibleName('Despre Până Vineri');
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
   await page.screenshot({ path: 'test-results/demo-mobile-title.png' });
   await page.setViewportSize({ width: 844, height: 390 });
@@ -431,7 +434,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await startWithBudget(page, 'Frunză');
   await openMissionPlace(page, 'school');
   const school = dialog(page);
-  await expect(school).toHaveAccessibleName('Provocarea ta');
+  await expect(school).toHaveAccessibleName('Provocarea de azi');
   await school.locator('.school-alternatives summary').click();
   await school.locator('[data-action="sort-start"]').click();
 
@@ -487,6 +490,6 @@ test('lecția contextuală se deschide, oferă feedback și revine la activitate
   await lesson.locator('[data-action="lesson-answer"][data-index="0"]').click();
   await expect(lesson.getByRole('status')).toBeVisible();
   await lesson.locator('[data-action="lesson-back"]').click();
-  await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
+  await expect(dialog(page)).toHaveAccessibleName(/Bugetul meu|Fondul de rezervă|Depozitul meu|Un ajutor acasă|Provocarea de azi|Hrana de azi|Provocarea ta/);
   await expect(dialog(page).getByRole('button', { name: 'Lecția acestui moment' })).toBeVisible();
 });

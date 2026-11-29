@@ -1,4 +1,12 @@
 import {voiceButton} from './voices';
+import {NPC_CAST,type DialoguePlace,type SceneDialogue} from './dialogues';
 const positions:Record<string,[number,number]>={home:[0,0],school:[1,0],bank:[2,0],market:[0,1],clothes:[1,1],cinema:[2,1]};
-const cast:Record<string,{name:string;role:string;style:number;shirt:string}>={home:{name:'Mara',role:'Părintele tău virtual',style:4,shirt:'#d9a368'},school:{name:'Diana',role:'Profesoara ta',style:0,shirt:'#708c7d'},bank:{name:'Andrei',role:'Consilier bancar',style:5,shirt:'#4d657e'},market:{name:'Ioana',role:'Vânzătoare',style:2,shirt:'#d98169'},clothes:{name:'Alex',role:'Stilist',style:3,shirt:'#8c80b9'},cinema:{name:'Radu',role:'Casier la cinema',style:1,shirt:'#9b7756'}};
-export function speakerScene(place:string){const p=cast[place];if(!p)return '';return `<section class="speaker-scene"><div class="speaker-figure" aria-hidden="true"><div class="npc-front" style="--npc-col:${positions[place][0]};--npc-row:${positions[place][1]}"></div></div><div class="speech-bubble"><strong>${p.name}</strong><small>${p.role}</small>${voiceButton(place)}</div></section>`;}
+const escape=(value:string)=>value.replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]!));
+export function speakerPrompt(scene:SceneDialogue){return `<div class="voice-prompt"><p class="voice-transcript" id="voice-transcript-${escape(scene.key)}"><strong>${escape(scene.speaker)}:</strong> ${escape(scene.text)}</p></div>`;}
+export function speakerScene(input:string|SceneDialogue){
+  const place=(typeof input==='string'?input:input.place) as DialoguePlace;
+  const person=NPC_CAST[place];if(!person||!positions[place])return '';
+  const content=typeof input==='string'?voiceButton(place):speakerPrompt(input);
+  return `<section class="speaker-scene" data-dialogue-key="${typeof input==='string'?`${place}-legacy`:escape(input.key)}"><div class="speaker-figure" aria-hidden="true"><div class="npc-front" style="--npc-col:${positions[place][0]};--npc-row:${positions[place][1]}"></div></div><div class="speech-bubble"><strong>${escape(person.speaker)}</strong><small>${escape(person.role)}</small>${content}</div></section>`;
+}
+export const renderNPCScene=speakerScene;

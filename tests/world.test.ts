@@ -2,14 +2,18 @@ import {describe, expect, it} from "vitest";
 import {avatarMarkup} from "../src/avatars";
 import {
   moveAlongStreet,
+  joystickKnobTransform,
+  INTERACT_RADIUS,
   preserveRoadCorridorPosition,
   ridePhaseDurations,
+  ridePickupPoint,
   rideSpriteForDelta,
   rideTravelDuration,
   routeBetween,
   TOWN_BUILDING_POLYGONS,
   TOWN_LABEL_ANCHORS,
   TOWN_PLACES,
+  TOWN_RIDE_STOPS,
   type Point,
 } from "../src/world";
 
@@ -76,6 +80,10 @@ function samples(route: Point[], spacing = 0.2): Point[] {
 }
 
 describe("painted-town road geometry", () => {
+  it("keeps the joystick knob centred while applying pointer offsets", () => {
+    expect(joystickKnobTransform({x: 0, y: 0})).toBe("translate(-50%, -50%)");
+    expect(joystickKnobTransform({x: 24, y: -12})).toBe("translate(calc(-50% + 24px), calc(-50% + -12px))");
+  });
   it("keeps car rides readable between two and ten seconds", () => {
     expect(rideTravelDuration(100, false)).toBe(2000);
     expect(rideTravelDuration(900, false)).toBe(5000);
@@ -105,6 +113,44 @@ describe("painted-town road geometry", () => {
       bank: px(1392, 506),
       cinema: px(1404, 767),
     });
+  });
+
+  it("keeps ride drop-offs on pavement instead of building stairs", () => {
+    expect(TOWN_RIDE_STOPS).toEqual({
+      school: px(835, 250),
+      home: px(438, 340),
+      market: px(410, 686),
+      clothes: px(1300, 301),
+      bank: px(1270, 550),
+      cinema: px(1300, 798),
+    });
+    for (const [place, stop] of Object.entries(TOWN_RIDE_STOPS)) {
+      expect(stop).not.toEqual(destinations[place]);
+      expect(distanceToPaintedRoad(stop)).toBeLessThanOrEqual(34);
+      expect(Math.hypot(stop.x - destinations[place].x, stop.y - destinations[place].y)).toBeLessThanOrEqual(INTERACT_RADIUS);
+    }
+  });
+
+  it("picks passengers up from pavement instead of stairs and doorsteps", () => {
+    for (const [place, door] of Object.entries(TOWN_PLACES)) {
+      const pickup = ridePickupPoint(door);
+      expect(pickup).toEqual(TOWN_RIDE_STOPS[place as keyof typeof TOWN_RIDE_STOPS]);
+      expect(pickup).not.toEqual(door);
+      expect(distanceToPaintedRoad(pickup)).toBeLessThanOrEqual(34);
+      expect(Math.hypot(pickup.x - door.x, pickup.y - door.y)).toBeLessThanOrEqual(INTERACT_RADIUS);
+    }
+  });
+
+  it("projects an off-centre street pickup onto a driveable centreline", () => {
+    const pickup = ridePickupPoint(px(780, 760));
+    expect(pickup).toEqual(px(808, 760));
+    expect(distanceToPaintedRoad(pickup)).toBeLessThanOrEqual(1);
+  });
+
+  it("requires walking close to a facade before entry is available", () => {
+    expect(INTERACT_RADIUS).toBe(10);
+    const ringWest = px(603, 347);
+    expect(Math.hypot(ringWest.x - destinations.home.x, ringWest.y - destinations.home.y)).toBeGreaterThan(INTERACT_RADIUS);
   });
 
   it("anchors labels on the painted roofs instead of guessed facade percentages", () => {
@@ -223,6 +269,34 @@ describe("painted-town road geometry", () => {
     expect(Math.abs((first.y - start.y) * stage.height / 100)).toBeLessThan(0.1);
     expect(distanceToPaintedRoad(first)).toBeLessThanOrEqual(34);
     expect(Math.abs((first.x - start.x) * stage.width / 100)).toBeLessThanOrEqual(33);
+  });
+
+  it("slides along a road edge when diagonal manual input still points forward", () => {
+    const stage = {width: 1672, height: 941};
+    let point = px(780, 760);
+    for (let frame = 0; frame < 12; frame += 1)
+      point = moveAlongStreet(point, {x: -1, y: -1}, 8, stage);
+
+    // The left component meets the kerb, but the upward component must keep
+    // moving instead of leaving the player stuck at the collision point.
+    expect((px(780, 760).y - point.y) * stage.height / 100).toBeGreaterThan(45);
+    expect(distanceToPaintedRoad(point)).toBeLessThanOrEqual(34);
+  });
+
+  it("uses sufficiently short centreline segments through painted curves", () => {
+    for (const [fromName, from] of Object.entries(destinations)) {
+      for (const [toName, to] of Object.entries(destinations)) {
+        if (fromName === toName) continue;
+        const route = routeBetween(from, to);
+        for (let index = 1; index < route.length; index += 1) {
+          const segmentPixels = Math.hypot(
+            (route[index].x - route[index - 1].x) * SOURCE.width / 100,
+            (route[index].y - route[index - 1].y) * SOURCE.height / 100,
+          );
+          expect(segmentPixels, `${fromName} → ${toName} has an abrupt ${segmentPixels}px segment`).toBeLessThanOrEqual(125);
+        }
+      }
+    }
   });
 
   it("preserves a valid off-centre manual position across a world remount", () => {

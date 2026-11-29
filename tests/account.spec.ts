@@ -1,5 +1,30 @@
 import { test, expect } from '@playwright/test';
 
+test('account pages explain confirmation, resend and password recovery without sending real mail',async({page})=>{
+  const requests:string[]=[];
+  await page.route('**/auth/v1/**',async route=>{
+    const path=new URL(route.request().url()).pathname;requests.push(path);
+    const user={id:'6bdfe573-3638-45c5-8538-cadfdd4bff43',email:'demo@example.com',aud:'authenticated',identities:[{identity_id:'demo',provider:'email'}]};
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(path.endsWith('/signup')?{user,session:null}:{})});
+  });
+  await page.goto('/');await page.locator('.title-actions [data-action="account"]').click();
+  await page.locator('[data-action="account-show-signup"]').click();
+  await page.locator('#account-email').fill('demo@example.com');await page.locator('#account-password').fill('ParolaDeTest123!');
+  await page.locator('[data-action="account-signup"]').click();await expect(page.getByRole('dialog')).toContainText('Verifică adresa de e-mail');
+  await page.locator('[data-action="account-resend-confirmation"]').click();await expect.poll(()=>requests.some(path=>path.endsWith('/resend'))).toBe(true);
+  await page.locator('[data-action="account-show-signin"]').click();await page.locator('[data-action="account-show-reset"]').click();
+  await expect(page.getByRole('dialog')).toContainText('Recuperează parola');await page.locator('#account-email').fill('demo@example.com');
+  await page.locator('#account-email').press('Enter');await expect(page.getByRole('dialog')).toContainText('Verifică mesajele primite');
+  expect(requests.filter(path=>path.endsWith('/signup'))).toHaveLength(1);expect(requests.filter(path=>path.endsWith('/recover'))).toHaveLength(1);
+});
+
+test('expired email links open a recovery page and clear callback errors from the URL',async({page})=>{
+  await page.goto('/?error=access_denied&error_code=otp_expired&error_description=Email+link+expired');
+  await expect(page.getByRole('dialog')).toContainText('Linkul nu mai este valabil');
+  await expect.poll(()=>new URL(page.url()).searchParams.has('error_code')).toBe(false);
+  await page.locator('[data-action="account-show-reset"]').click();await expect(page.getByRole('dialog')).toContainText('Recuperează parola');
+});
+
 test('instalarea pe iPhone explică pașii Safari și păstrează jocul accesibil', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 280 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone' }));

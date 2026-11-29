@@ -1,4 +1,4 @@
-export type RideAudioPhase = "pickup" | "boarding" | "driving" | "arrival";
+export type RideAudioPhase = "idle" | "pickup" | "boarding" | "driving" | "arrival";
 
 export type RideAudioController = {
   start: () => void;
@@ -33,10 +33,12 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
   let engineLow: OscillatorNode | null = null;
+  let engineMid: OscillatorNode | null = null;
   let engineHigh: OscillatorNode | null = null;
   let sources: AudioScheduledSourceNode[] = [];
   let nodes: AudioNode[] = [];
   let activeToken = 0;
+  let activePhase: RideAudioPhase | null = null;
   let disposed = false;
 
   const disconnectGraph = () => {
@@ -50,11 +52,13 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
     nodes = [];
     master = null;
     engineLow = null;
+    engineMid = null;
     engineHigh = null;
   };
 
   const stop = (immediate = false) => {
     activeToken += 1;
+    activePhase = null;
     if (!master || !context) {
       disconnectGraph();
       return;
@@ -89,32 +93,41 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
     const now = audio.currentTime;
     const output = audio.createGain();
     output.gain.setValueAtTime(0.0001, now);
-    output.gain.exponentialRampToValueAtTime(0.15, now + 0.22);
+    output.gain.exponentialRampToValueAtTime(0.46, now + 0.18);
     output.connect(audio.destination);
     master = output;
     nodes.push(output);
 
     const bodyFilter = audio.createBiquadFilter();
     bodyFilter.type = "lowpass";
-    bodyFilter.frequency.setValueAtTime(320, now);
-    bodyFilter.Q.setValueAtTime(1.2, now);
+    bodyFilter.frequency.setValueAtTime(1400, now);
+    bodyFilter.Q.setValueAtTime(0.7, now);
     bodyFilter.connect(output);
     nodes.push(bodyFilter);
 
     const low = audio.createOscillator();
     const lowGain = audio.createGain();
     low.type = "triangle";
-    low.frequency.setValueAtTime(52, now);
-    low.frequency.exponentialRampToValueAtTime(64, now + 0.28);
-    lowGain.gain.setValueAtTime(0.15, now);
+    low.frequency.setValueAtTime(70, now);
+    low.frequency.exponentialRampToValueAtTime(86, now + 0.24);
+    lowGain.gain.setValueAtTime(0.08, now);
     low.connect(lowGain);
     lowGain.connect(bodyFilter);
 
+    const mid = audio.createOscillator();
+    const midGain = audio.createGain();
+    mid.type = "sawtooth";
+    mid.frequency.setValueAtTime(280, now);
+    mid.frequency.exponentialRampToValueAtTime(344, now + 0.24);
+    midGain.gain.setValueAtTime(0.14, now);
+    mid.connect(midGain);
+    midGain.connect(bodyFilter);
+
     const high = audio.createOscillator();
     const highGain = audio.createGain();
-    high.type = "sine";
-    high.frequency.setValueAtTime(104, now);
-    high.frequency.exponentialRampToValueAtTime(128, now + 0.28);
+    high.type = "triangle";
+    high.frequency.setValueAtTime(560, now);
+    high.frequency.exponentialRampToValueAtTime(688, now + 0.24);
     highGain.gain.setValueAtTime(0.06, now);
     high.connect(highGain);
     highGain.connect(bodyFilter);
@@ -124,18 +137,20 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
     const roadGain = audio.createGain();
     road.loop = true;
     roadFilter.type = "bandpass";
-    roadFilter.frequency.setValueAtTime(180, now);
-    roadFilter.Q.setValueAtTime(0.8, now);
-    roadGain.gain.setValueAtTime(0.02, now);
+    roadFilter.frequency.setValueAtTime(720, now);
+    roadFilter.Q.setValueAtTime(0.7, now);
+    roadGain.gain.setValueAtTime(0.03, now);
     road.connect(roadFilter);
     roadFilter.connect(roadGain);
     roadGain.connect(output);
 
     engineLow = low;
+    engineMid = mid;
     engineHigh = high;
-    sources.push(low, high);
-    nodes.push(low, lowGain, high, highGain, roadFilter, roadGain);
+    sources.push(low, mid, high);
+    nodes.push(low, lowGain, mid, midGain, high, highGain, roadFilter, roadGain);
     low.start();
+    mid.start();
     high.start();
     road.start();
   };
@@ -146,9 +161,10 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
     const thud = addNoise(context, 0.12);
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(420, now);
-    gain.gain.setValueAtTime(0.1, now);
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(620, now);
+    filter.Q.setValueAtTime(0.75, now);
+    gain.gain.setValueAtTime(0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
     thud.connect(filter);
     filter.connect(gain);
@@ -165,10 +181,10 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(950, now);
-    filter.frequency.exponentialRampToValueAtTime(240, now + 0.32);
-    filter.Q.setValueAtTime(2.2, now);
-    gain.gain.setValueAtTime(0.08, now);
+    filter.frequency.setValueAtTime(1180, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.32);
+    filter.Q.setValueAtTime(1.6, now);
+    gain.gain.setValueAtTime(0.1, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
     brake.connect(filter);
     filter.connect(gain);
@@ -179,17 +195,20 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
   };
 
   const phase = (next: RideAudioPhase) => {
-    if (!context || !master || !engineLow || !engineHigh || !activeToken) return;
+    if (!context || !master || !engineLow || !engineMid || !engineHigh || !activeToken) return;
+    activePhase = next;
     try {
       const now = context.currentTime;
-      const frequencies: Record<RideAudioPhase, [number, number]> = {
-        pickup: [64, 128],
-        boarding: [48, 96],
-        driving: [78, 156],
-        arrival: [44, 88],
+      const frequencies: Record<RideAudioPhase, [number, number, number]> = {
+        idle: [70, 280, 560],
+        pickup: [86, 344, 688],
+        boarding: [72, 288, 576],
+        driving: [112, 448, 896],
+        arrival: [64, 256, 512],
       };
-      const [low, high] = frequencies[next];
+      const [low, mid, high] = frequencies[next];
       engineLow.frequency.setTargetAtTime(low, now, 0.12);
+      engineMid.frequency.setTargetAtTime(mid, now, 0.1);
       engineHigh.frequency.setTargetAtTime(high, now, 0.12);
       if (next === "boarding") doorFoley();
       if (next === "arrival") {
@@ -215,7 +234,9 @@ export function createRideAudio(options: RideAudioOptions = {}): RideAudioContro
       disconnectGraph();
       activeToken += 1;
       createEngine(context);
-      phase("pickup");
+      phase("idle");
+      const token=activeToken;
+      globalThis.setTimeout(()=>{if(activeToken===token&&activePhase==="idle")phase("pickup");},90);
     } catch {
       disconnectGraph();
     }

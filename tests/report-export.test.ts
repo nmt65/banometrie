@@ -7,6 +7,7 @@ import { exportWord } from "../src/report-export";
 const originalDocument = globalThis.document;
 const originalCreateObjectURL = URL.createObjectURL;
 const originalRevokeObjectURL = URL.revokeObjectURL;
+const originalLocalStorage = globalThis.localStorage;
 
 function reportState(): GameState {
   const game = createGame({
@@ -28,6 +29,7 @@ function reportState(): GameState {
   game.reserve = 3_000;
   game.history = [
     { day: 1, label: "Bugetul familiei virtuale", amount: 30_000, kind: "budget" },
+    { day: 1, label: "Transfer în rezervă: 700", amount: 0, kind: "reserve" },
     { day: 1, label: "Hrană economică", amount: -3_000, kind: "food" },
     { day: 2, label: "Bilet la cinema", amount: -2_500, kind: "purchase" },
   ];
@@ -55,7 +57,7 @@ function reportState(): GameState {
       income: 30_000,
       spending: 17_500,
       decisionIds: ["purchase:2:1"],
-      historyLength: 3,
+      historyLength: 4,
       decisionLength: 1,
     },
   ];
@@ -94,6 +96,10 @@ afterEach(() => {
   });
   URL.createObjectURL = originalCreateObjectURL;
   URL.revokeObjectURL = originalRevokeObjectURL;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: originalLocalStorage,
+  });
 });
 
 describe("exportul raportului Word", () => {
@@ -149,10 +155,49 @@ describe("exportul raportului Word", () => {
     expect(documentXml).toContain("30,00 lei");
     expect(documentXml).toContain("Bilet la cinema");
     expect(documentXml).toContain("Rezervă");
+    expect(documentXml).toContain("Jurnalul tranzacțiilor");
+    expect(documentXml).toContain("Alocare în rezervă");
+    expect(documentXml).toContain("7,00 lei");
+    expect(documentXml).toContain("Transfer intern: totalul banilor nu se schimbă");
+    expect(documentXml).not.toContain("Transfer în rezervă: 700");
+    expect(documentXml).not.toContain(">reserve<");
+    expect(documentXml).not.toContain(">budget<");
     expect(documentXml).toContain("w:tbl");
     expect(documentXml).toContain("3B6F74");
     expect(documentXml).not.toContain("PseudonimCareNuTrebuieExportat");
     expect(footerXml).toContain("Până Vineri");
+  });
+
+  it("include reflecția salvată local fără a inventa răspunsuri", async () => {
+    let exportedBlob: Blob | undefined;
+    const anchor = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        createElement: vi.fn(() => anchor),
+        body: { appendChild: vi.fn() },
+      },
+    });
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: vi.fn(() => JSON.stringify({
+          completedAt: "2026-11-29T08:00:00.000Z",
+          answers: ["De mai multe ori"],
+        })),
+      },
+    });
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      exportedBlob = blob;
+      return "blob:raport-word";
+    });
+    URL.revokeObjectURL = vi.fn();
+
+    await exportWord(reportState(), assessments);
+    const archive = unzipSync(new Uint8Array(await exportedBlob!.arrayBuffer()));
+    const documentXml = strFromU8(archive["word/document.xml"]);
+    expect(documentXml).toContain("Reflecție salvată pe dispozitiv");
+    expect(documentXml).toContain("De mai multe ori");
   });
 
   it("explică lipsa datelor fără a inventa rezultate", async () => {

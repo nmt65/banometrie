@@ -44,6 +44,14 @@ export type HistoryEntry = {
   label: string;
   amount: number;
   kind: string;
+  transferredAmount?: number;
+};
+
+export type HistoryEntryPresentation = {
+  label: string;
+  category: string;
+  displayAmount: number;
+  internalTransfer: boolean;
 };
 export type DecisionRecord = {
   id: string;
@@ -382,6 +390,60 @@ const no = (state: GameState, message: string): ActionResult => ({
 function record(s: GameState, label: string, amount: number, kind: string) {
   s.history.push({ day: s.day, label, amount, kind });
 }
+
+export function reserveTransferAmount(entry: HistoryEntry): number | null {
+  if (entry.kind !== "reserve" || entry.amount !== 0) return null;
+  if (entry.transferredAmount !== undefined) {
+    if (!Number.isSafeInteger(entry.transferredAmount) || entry.transferredAmount === 0)
+      return null;
+    const expectedLabel = entry.transferredAmount > 0
+      ? "Alocare în rezervă"
+      : "Eliberare din rezervă";
+    return entry.label === expectedLabel ? entry.transferredAmount : null;
+  }
+  const legacy = /^Transfer (în|din) rezervă: ([1-9]\d*)$/.exec(entry.label);
+  if (!legacy) return null;
+  const amount = Number(legacy[2]);
+  if (!Number.isSafeInteger(amount)) return null;
+  return legacy[1] === "în" ? amount : -amount;
+}
+
+export function historyCategoryLabel(kind: string): string {
+  const labels: Record<string, string> = {
+    budget: "Buget",
+    reserve: "Transfer intern",
+    reward: "Recompensă",
+    purchase: "Cumpărătură",
+    food: "Hrană",
+    transport: "Transport",
+    online: "Cumpărătură online",
+    business: "Atelier",
+    emergency: "Situație neprevăzută",
+    deposit: "Depozit",
+    recovery: "Recuperare",
+  };
+  return labels[kind] ?? "Activitate";
+}
+
+export function formatHistoryEntry(entry: HistoryEntry): HistoryEntryPresentation {
+  const transfer = reserveTransferAmount(entry);
+  if (transfer !== null) {
+    return {
+      label: transfer > 0 ? "Alocare în rezervă" : "Eliberare din rezervă",
+      category: historyCategoryLabel(entry.kind),
+      displayAmount: Math.abs(transfer),
+      internalTransfer: true,
+    };
+  }
+  return {
+    label: entry.label,
+    category: historyCategoryLabel(entry.kind),
+    displayAmount: entry.amount,
+    internalTransfer: false,
+  };
+}
+
+export const historyEntryPresentation = formatHistoryEntry;
 function decide(
   s: GameState,
   kind: DecisionRecord["kind"],
@@ -865,14 +927,13 @@ export function applyAction(state: GameState, action: Action): ActionResult {
         return no(state, "Rezervă insuficientă.");
       const n = clone(state);
       n.reserve += action.amount;
-      record(
-        n,
-        action.amount > 0
-          ? `Transfer în rezervă: ${action.amount}`
-          : `Transfer din rezervă: ${-action.amount}`,
-        0,
-        "reserve",
-      );
+      n.history.push({
+        day: n.day,
+        label: action.amount > 0 ? "Alocare în rezervă" : "Eliberare din rezervă",
+        amount: 0,
+        kind: "reserve",
+        transferredAmount: action.amount,
+      });
       return yes(n, "Rezerva a fost actualizată.");
     }
     case "openDeposit": {
@@ -1125,9 +1186,9 @@ function validateCorrelations(s: GameState) {
   let reserve = s.started ? INITIAL_RESERVE : 0;
   for (const e of s.history) {
     if (e.kind === "reserve") {
-      const m = /^Transfer (în|din) rezervă: ([1-9]\d*)$/.exec(e.label);
-      if (!m) return false;
-      reserve += m[1] === "în" ? Number(m[2]) : -Number(m[2]);
+      const transfer = reserveTransferAmount(e);
+      if (transfer === null) return false;
+      reserve += transfer;
     } else if (e.kind === "emergency" && s.emergency === "reserve")
       reserve -= Math.min(reserve, EMERGENCY_COST);
     if (!safe(reserve)) return false;
@@ -1541,6 +1602,8 @@ export function validateSave(input: unknown): GameState | null {
           e.label.length > 0 &&
           e.label.length <= 200 &&
           Number.isSafeInteger(e.amount) &&
+          (e.transferredAmount === undefined ||
+            (Number.isSafeInteger(e.transferredAmount) && e.transferredAmount !== 0)) &&
           VALID_KINDS.has(e.kind),
       )
     )

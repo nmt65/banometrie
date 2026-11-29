@@ -102,7 +102,7 @@ test('motorul mașinii produce semnal audio și setarea de oprire se păstrează
  if(supportsAudio){expect(rms).toBeGreaterThan(0.003);expect(rms).toBeLessThan(0.08);}else{expect(rms).toBe(0);test.info().annotations.push({type:'capability',description:'Web Audio absent in this browser runner; verified graceful silent fallback and settings instead.'});}
  await expect(dlg(page)).toHaveAccessibleName('Banca virtuală',{timeout:12000});
  await menu(page,'settings');await page.locator('#car-sound').uncheck();
- expect(await page.evaluate(()=>localStorage.getItem('pv-car-sound'))).toBe('off');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pv-preferences-v1')!).carSound)).toBe(false);
  await page.reload();await page.locator('[data-action="continue"]').click();await menu(page,'settings');
  await expect(page.locator('#car-sound')).not.toBeChecked();expect(audioErrors).toEqual([]);
 });

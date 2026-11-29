@@ -43,7 +43,7 @@ npm run cap:sync
 npm run android:open
 ```
 
-`cap:sync` construiește mai întâi jocul, păstrează exportul HTML standalone și copiază `dist` în proiectul Android. În Android Studio selectează un telefon conectat sau un emulator API 24+ și folosește Run.
+`cap:sync` construiește mai întâi jocul, copiază `dist` în proiectul Android. În Android Studio selectează un telefon conectat sau un emulator API 24+ și folosește Run.
 
 Pentru un APK de depanare, după instalarea toolchain-ului:
 
@@ -64,7 +64,7 @@ Manifestul PWA trebuie legat în `<head>`:
 
 Build-ul existent generează `dist\sw.js`; aplicația trebuie să îl înregistreze din interfața web. Manifestul și cele trei iconuri PNG trebuie incluse în lista cache-ului service worker. PWA se servește prin HTTPS (sau localhost), se deschide o dată online, apoi poate fi instalată din browser și pornită offline.
 
-Fișierul standalone `dist\Joaca-Pana-Vineri.html` rămâne un livrabil separat. El rulează ca fișier unic, dar nu este în sine o instalare PWA și nici APK.
+Versiunea web folosește instalarea PWA și descărcarea explicită din Setări pentru offline. Pachetul Android folosește resursele din `dist`; nu există export separat într-un singur fișier HTML.
 
 ## Actualizarea jocului nativ
 

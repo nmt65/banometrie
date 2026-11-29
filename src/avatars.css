@@ -29,7 +29,7 @@
 }
 
 .painted-avatar__base {
-  background-image: url('/painted/avatars.png');
+  background-image: url('/painted/avatars.webp');
   background-repeat: no-repeat;
   background-size: 300% 200%;
   background-position:

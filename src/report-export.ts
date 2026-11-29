@@ -22,10 +22,12 @@ import {
   PARENT_GRADE_BONUS,
   PARENT_GRADE_MIN,
   available,
+  formatHistoryEntry,
   type DecisionRecord,
   type GameState,
   type WeeklyReport,
 } from "./engine";
+import { readReflection, type Reflection } from "./preferences";
 
 const COLORS = {
   ink: "17212B",
@@ -103,6 +105,7 @@ function cell(
     width?: number;
     center?: boolean;
     shade?: string;
+    compact?: boolean;
   } = {},
 ) {
   const header = options.header ?? false;
@@ -117,7 +120,9 @@ function cell(
       : header
         ? { type: ShadingType.CLEAR, fill: COLORS.teal, color: "auto" }
         : undefined,
-    margins: { top: 110, bottom: 110, left: 130, right: 130 },
+    margins: options.compact
+      ? { top: 65, bottom: 65, left: 100, right: 100 }
+      : { top: 110, bottom: 110, left: 130, right: 130 },
     children: [
       new Paragraph({
         alignment: options.center ? AlignmentType.CENTER : AlignmentType.LEFT,
@@ -127,7 +132,7 @@ function cell(
             text: value,
             bold: header,
             color: header ? COLORS.white : COLORS.ink,
-            size: header ? 20 : 19,
+            size: header ? 20 : options.compact ? 18 : 19,
           }),
         ],
       }),
@@ -135,7 +140,7 @@ function cell(
   });
 }
 
-function table(headers: string[], rows: string[][], widths: number[]) {
+function table(headers: string[], rows: string[][], widths: number[], compact = false) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     columnWidths: widths,
@@ -143,7 +148,7 @@ function table(headers: string[], rows: string[][], widths: number[]) {
       new TableRow({
         tableHeader: true,
         children: headers.map((value, index) =>
-          cell(value, { header: true, width: widths[index], center: index > 0 }),
+          cell(value, { header: true, width: widths[index], center: index > 0, compact }),
         ),
       }),
       ...rows.map(
@@ -154,6 +159,7 @@ function table(headers: string[], rows: string[][], widths: number[]) {
                 width: widths[index],
                 center: index > 0,
                 shade: rowIndex % 2 === 1 ? COLORS.bluePale : undefined,
+                compact,
               }),
             ),
           }),
@@ -245,6 +251,23 @@ function decisionRows(game: GameState): string[][] {
   ]);
 }
 
+function transactionRows(game: GameState): string[][] {
+  return game.history.map((entry) => {
+    const view = formatHistoryEntry(entry);
+    const amount = view.internalTransfer
+      ? money(view.displayAmount)
+      : `${view.displayAmount > 0 ? "+" : ""}${money(view.displayAmount)}`;
+    const effect = view.internalTransfer
+      ? "Transfer intern: totalul banilor nu se schimbă"
+      : view.displayAmount > 0
+        ? "Intrare în portofel"
+        : view.displayAmount < 0
+          ? "Ieșire din portofel"
+          : "Fără schimbare în portofel";
+    return [`Ziua ${entry.day}`, view.category, view.label, amount, effect];
+  });
+}
+
 const glossary: ReadonlyArray<readonly [string, string]> = [
   [
     "Buget",
@@ -277,7 +300,11 @@ function assessmentRows(assessments: AssessmentResult[]): string[][] {
   ]);
 }
 
-function reportChildren(game: GameState, assessments: AssessmentResult[]) {
+function reportChildren(
+  game: GameState,
+  assessments: AssessmentResult[],
+  followup: Reflection | null,
+) {
   const children: Array<Paragraph | Table> = [
     new Paragraph({
       text: "Raport educațional Până Vineri",
@@ -323,6 +350,22 @@ function reportChildren(game: GameState, assessments: AssessmentResult[]) {
         table(["Componentă", "Sumă"], weeklyRows(report), [64, 36]),
       );
     }
+  }
+
+  children.push(
+    heading("Jurnalul tranzacțiilor", HeadingLevel.HEADING_1),
+  );
+  if (game.history.length === 0) {
+    children.push(body("Nu există încă tranzacții înregistrate."));
+  } else {
+    children.push(
+      table(
+        ["Moment", "Categorie", "Activitate", "Sumă", "Efect"],
+        transactionRows(game),
+        [12, 18, 25, 17, 28],
+        true,
+      ),
+    );
   }
 
   children.push(
@@ -373,13 +416,20 @@ function reportChildren(game: GameState, assessments: AssessmentResult[]) {
   children.push(
     heading("Reflecție personală", HeadingLevel.HEADING_2),
     body(
-      "Reflecția personală este diferită de evaluarea de cunoștințe: nu are răspuns corect, nu primește punctaj și descrie doar ce a observat jucătorul despre propriile obiceiuri. Acest export nu inventează și nu evaluează o reflecție care nu a fost furnizată.",
+      "Reflecția personală este diferită de evaluarea de cunoștințe: nu are răspuns corect, nu primește punctaj și descrie doar ce a observat jucătorul despre propriile obiceiuri.",
     ),
+    ...(followup
+      ? [
+          body(`${followup.answer}`, { boldLead: "Reflecție salvată pe dispozitiv. " }),
+          body(`Salvată la ${dateLabel(followup.completedAt)}.`),
+        ]
+      : [body("Nu există încă o reflecție personală salvată; raportul nu inventează una.")]),
     heading("Glosar financiar", HeadingLevel.HEADING_1),
     table(
       ["Termen", "Explicație"],
       glossary.map(([term, explanation]) => [term, explanation]),
       [25, 75],
+      true,
     ),
     heading("Un pas următor", HeadingLevel.HEADING_1),
     body(
@@ -418,8 +468,11 @@ function createReportDocument(
       {
         properties: {
           page: {
-            size: { width: 12_240, height: 15_840 },
-            margin: { top: 1_080, right: 1_080, bottom: 1_080, left: 1_080 },
+            // A4 is the expected paper size for the Romanian school context.
+            // Slightly reduced vertical margins keep the compact glossary and
+            // its following prompt together without reducing readable type.
+            size: { width: 11_906, height: 16_838 },
+            margin: { top: 900, right: 1_000, bottom: 900, left: 1_000 },
           },
         },
         footers: {
@@ -435,7 +488,7 @@ function createReportDocument(
             ],
           }),
         },
-        children: reportChildren(game, assessments),
+        children: reportChildren(game, assessments, readReflection()),
       },
     ],
   });

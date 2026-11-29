@@ -11,3 +11,7 @@
 /* Secondary text stays readable on the pale illustrated surfaces. */
 .player-chip small,.wordmark>span,.money-pill small,.day-pill small,.week-progress>span,.mission-heading>span,.mission small,.extra-mission span,.pocket button,.world-top,.world-tip,.game-dock button,.deposit-card .season-label,.deposit-timeline,.deposit-card>p,.deposit-example span,.goal-card small,.goal-card>span,.setting small,.journal-list small,.menu-footer,.local-pill,.badge{color:#53634d}.micro{color:#596850!important}.badge{opacity:1}.badge:not(.earned){background:#f2f2e9}.week-progress .today{color:#38694c}.task-check{color:#58704c}.world-tip{font-size:11px}.world-tip>span{font-size:10px}.game-dock button{font-size:11px}
 @media(max-width:370px){.day-pill svg{display:none}.money-pill{gap:4px}.player-chip small{display:none}.header-stats{gap:4px}.wordmark{font-size:21px}.choice-row{gap:7px}.choice-row>span{width:85px}.place-label{font-size:8px;padding:5px 7px}}
+
+/* Shared warm action colour and the optimized menu artwork. */
+:root{--coral:#b64f49}
+.illustration-window{background-image:url('/inspiratie.webp')}

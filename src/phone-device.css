@@ -1,4 +1,4 @@
-:root{--phone-shell:#24232a;--phone-plum:#4f3049;--phone-plum-deep:#2b1c2b;--phone-cream:#fff6e7;--phone-paper:#fffdf6;--phone-coral:#d86457;--phone-gold:#e6ae50;--phone-sage:#688a72;--phone-ink:#382737;--phone-muted:#796879;--phone-line:#e5d6c6}
+:root{--phone-shell:#24232a;--phone-plum:#4f3049;--phone-plum-deep:#2b1c2b;--phone-cream:#fff6e7;--phone-paper:#fffdf6;--phone-coral:#b64a40;--phone-gold:#e6ae50;--phone-sage:#688a72;--phone-ink:#382737;--phone-muted:#796879;--phone-line:#e5d6c6}
 
 body:has(.android-game) .modal-backdrop.phone-overlay:has(.phone-device),body:has(.android-game) .modal-backdrop:has(.phone-device){display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px 12px 0;background:transparent;backdrop-filter:none;pointer-events:none}
 body:has(.android-game) .dialog.dialog.dialog:has(.phone-device){position:relative;width:300px;max-width:calc(100vw - 24px);height:min(480px,calc(var(--app-height,100dvh) - 124px));min-height:0;max-height:none;margin:0;padding:0;border:6px solid var(--phone-shell);border-radius:30px;background:var(--phone-shell);box-shadow:0 15px 38px #21162266,0 0 0 1px #0e0e12,inset 0 0 0 1px #55535d;overflow:hidden;pointer-events:auto;animation:phone-arrive .2s ease-out}
@@ -9,12 +9,12 @@ body:has(.android-game) .dialog:has(.phone-device)>.dialog-header>div{position:a
 body:has(.android-game) .dialog:has(.phone-device)>.dialog-header>.close-btn{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;color:#fff7ea;background:#4f3049d9;box-shadow:inset 0 0 0 1px #ffffff20;font-size:24px;line-height:1}
 body:has(.android-game) .dialog.dialog.dialog:has(.phone-device)>.dialog-content{width:100%;height:100%;min-height:0;max-height:none;padding:0;overflow:hidden;scrollbar-gutter:auto}
 
-.phone-device{height:100%;min-height:0;display:grid;grid-template-rows:18px 36px minmax(0,1fr) 44px 7px;position:relative;color:var(--phone-ink);background:var(--phone-cream);font-family:Inter,"Segoe UI",sans-serif;overflow:hidden}.phone-device--home{color:#fff8eb;background-image:linear-gradient(180deg,#3c263ad9 0%,#4c30458c 48%,#271a2be8 100%),url('/painted/phone-wallpaper-v2.png');background-position:center;background-size:cover}.phone-device--decision{grid-template-rows:18px 36px minmax(0,1fr) 0 7px}.phone-device button{font:inherit}.phone-device button:focus-visible{outline:3px solid #e8b657;outline-offset:2px}
+.phone-device{height:100%;min-height:0;display:grid;grid-template-rows:18px 36px minmax(0,1fr) 44px 7px;position:relative;color:var(--phone-ink);background:var(--phone-cream);font-family:Inter,"Segoe UI",sans-serif;overflow:hidden}.phone-device--home{color:#fff8eb;background-image:linear-gradient(180deg,#3c263ad9 0%,#4c30458c 48%,#271a2be8 100%),url('/painted/phone-wallpaper-v2.webp');background-position:center;background-size:cover}.phone-device--decision{grid-template-rows:18px 36px minmax(0,1fr) 0 7px}.phone-device button{font:inherit}.phone-device button:focus-visible{outline:3px solid #e8b657;outline-offset:2px}
 .phone-status{display:flex;align-items:end;justify-content:space-between;padding:0 12px 2px;color:inherit;font-size:9px;font-weight:850;letter-spacing:.02em}.phone-status__indicators{height:10px;display:flex;align-items:end;gap:2px;padding-right:43px}.phone-status__indicators i{display:block;width:3px;border-radius:2px;background:currentColor}.phone-status__indicators i:nth-child(1){height:4px}.phone-status__indicators i:nth-child(2){height:6px}.phone-status__indicators i:nth-child(3){width:9px;height:5px;border-radius:2px}
 .phone-device__header{display:flex;align-items:center;gap:8px;padding:0 50px 0 8px;border-bottom:1px solid #e5d6c680;background:#fff6e7e8;color:var(--phone-ink);backdrop-filter:blur(7px)}.phone-device--home .phone-device__header{border-color:#ffffff25;color:#fff8eb;background:#321f32ad}.phone-device__header>button{width:44px;height:32px;min-height:32px;padding:0;border:0;border-radius:11px;color:inherit;background:transparent}.phone-device__header>button>span{display:grid;width:28px;height:28px;place-items:center;border:1px solid #ffffff30;border-radius:9px;color:#fff8eb;background:var(--phone-plum);font-size:10px;font-weight:900;letter-spacing:-.04em}.phone-device__header>strong{min-width:0;overflow:hidden;font-size:13px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
 .phone-device__content{min-width:0;min-height:0;padding:8px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#967b8a55 transparent}.phone-device__content:not(.phone-device__content--home){background:var(--phone-cream)}.phone-device__content--home{padding:5px;background:linear-gradient(180deg,transparent,#24182432)}
 
-.phone-app-icon{width:48px;height:48px;display:block;flex:none;border-radius:13px;background-image:url('/painted/phone-icons-v2.png');background-repeat:no-repeat;background-size:300% 200%;box-shadow:0 4px 10px #21172338}.phone-app-icon--messages{background-position:0 0}.phone-app-icon--rides{background-position:50% 0}.phone-app-icon--shop{background-position:100% 0}.phone-app-icon--expenses{background-position:0 100%}.phone-app-icon--safety{background-position:50% 100%}.phone-app-icon--home{background-position:100% 100%}
+.phone-app-icon{width:48px;height:48px;display:block;flex:none;border-radius:13px;background-image:url('/painted/phone-icons-v2.webp');background-repeat:no-repeat;background-size:300% 200%;box-shadow:0 4px 10px #21172338}.phone-app-icon--messages{background-position:0 0}.phone-app-icon--rides{background-position:50% 0}.phone-app-icon--shop{background-position:100% 0}.phone-app-icon--expenses{background-position:0 100%}.phone-app-icon--safety{background-position:50% 100%}.phone-app-icon--home{background-position:100% 100%}
 .phone-home{min-width:0;display:grid;gap:5px}.phone-home>*{min-width:0}.phone-notification,.phone-caught-up{box-sizing:border-box;width:100%;min-height:34px;display:flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid #fffaf0;border-radius:11px;color:var(--phone-ink);background:#fffaf0e8;box-shadow:0 4px 14px #23172430;text-align:left}.phone-notification>span:nth-child(2){min-width:0}.phone-notification strong,.phone-notification small{display:block}.phone-notification strong{font-size:10px}.phone-notification small{margin-top:1px;color:#756170;font-size:8px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phone-avatar{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:50%;color:#fff8eb;background:var(--phone-plum);font-size:10px;font-weight:900}.phone-caught-up>span{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--phone-sage);font-weight:900}.phone-caught-up p{margin:0;color:#756170;font-size:8px;line-height:1.2}.phone-caught-up strong{color:var(--phone-ink);font-size:10px}
 .phone-app-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.phone-app{min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;border:0;border-radius:11px;color:#fffaf0;background:#2c1d2a52;text-align:center;text-shadow:0 1px 4px #211522}.phone-app:hover{background:#fff5e618}.phone-app .phone-app-icon{width:38px;height:38px;border-radius:11px}.phone-app>span:last-child{min-width:0;max-width:100%}.phone-app strong{display:block;overflow:hidden;font-size:8px;line-height:1.1;text-overflow:ellipsis;white-space:nowrap}.phone-app small{display:none}
 .phone-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;margin:0;padding:0 5px;border-top:1px solid #e5d6c6;background:#fffaf1}.phone-device--home .phone-tabs{border-color:#ffffff24;background:#2a1b2ce8}.phone-tabs button{height:44px;min-height:44px;display:grid;place-items:center;position:relative;padding:0;border:0;border-radius:11px;background:transparent;opacity:.58}.phone-tabs button.is-active{background:#6d496218;opacity:1}.phone-device--home .phone-tabs button.is-active{background:#fff7e619}.phone-tabs .phone-app-icon{width:25px;height:25px;border-radius:8px;box-shadow:none}.phone-tabs i,.phone-badge{position:absolute;display:grid;place-items:center;color:#fff;background:var(--phone-coral);font-style:normal;font-weight:900}.phone-tabs i{top:2px;right:8px;min-width:16px;height:16px;padding:0 4px;border:2px solid #fffaf1;border-radius:10px;font-size:8px}.phone-device--home .phone-tabs i{border-color:#2a1b2c}.phone-home-indicator{width:74px;height:3px;align-self:center;justify-self:center;border-radius:4px;background:#4e3b4b80}.phone-device--home .phone-home-indicator{background:#fff8e8b8}
@@ -41,15 +41,15 @@ body:has(.android-game) .dialog.dialog.dialog:has(.phone-device)>.dialog-content
 @media(prefers-reduced-motion:reduce){body:has(.android-game) .dialog:has(.phone-device){animation:none!important}.phone-device *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Final small-screen polish: reveal the illustrated town and prevent min-content overflow. */
-.phone-device--home{background-image:linear-gradient(180deg,#3c263a91 0%,#4c30453d 52%,#271a2b94 100%),url('/painted/phone-wallpaper-v2.png');background-position:center bottom}
+.phone-device--home{background-image:linear-gradient(180deg,#3c263ac2 0%,#4c30458f 52%,#271a2bd6 100%),url('/painted/phone-wallpaper-v2.webp');background-position:center bottom}
 .phone-home{min-width:0;grid-template-columns:minmax(0,1fr)}
 .phone-home>*,.phone-notification>*{min-width:0}
 .phone-notification>span:nth-child(2){overflow:hidden}
 .phone-notification strong,.phone-notification small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phone-app-grid{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr))}
-.phone-app{background:transparent}
-.phone-app:hover{background:#fff5e624}
-.phone-app strong{font-size:9px}
+.phone-app{border:1px solid #fff8e630;background:#2b1c2bd9;text-shadow:none}
+.phone-app:hover{background:#4f3049ed}
+.phone-app strong{font-size:12px}
 .phone-message-list,.phone-chat,.phone-rides,.phone-shop,.phone-expenses,.phone-safety{font-size:12px}
 .phone-rides>p,.phone-shop>p,.ride-offer>p,.online-confirmation>p{font-size:12px;line-height:1.3}
 .phone-place-grid button{font-size:12px}
@@ -61,4 +61,46 @@ body:has(.android-game) .dialog.dialog.dialog:has(.phone-device)>.dialog-content
 @media(max-width:700px){body:has(.phone-overlay) .flash-mission{left:18px;right:auto;bottom:100px;max-width:220px}}
 
 .phone-passive-notification{bottom:104px;max-width:min(320px,calc(100vw - 40px));min-height:54px;padding:11px 13px 11px 53px;border:1px solid #d5bca7;border-radius:16px;color:#4f3049;background:#fff6e7;box-shadow:0 7px 24px #2b1c2b33;font-size:12px;line-height:1.4;text-align:left}
-.phone-passive-notification::before{content:"";position:absolute;left:11px;top:50%;width:32px;height:32px;transform:translateY(-50%);background-image:url('/painted/phone-icons-v2.png');background-size:300% 200%;background-position:0 0}
+.phone-passive-notification::before{content:"";position:absolute;left:11px;top:50%;width:32px;height:32px;transform:translateY(-50%);background-image:url('/painted/phone-icons-v2.webp');background-size:300% 200%;background-position:0 0}
+
+/* Reading faces stay opaque; illustration remains secondary atmosphere. */
+.phone-notification,.phone-caught-up{background:#fffaf5f5}
+.phone-device__header{background:#fff6e7}
+.phone-device--home .phone-device__header{background:#321f32f2}
+.phone-device__content{scroll-padding-bottom:12px}
+.phone-device__content>*:last-child{margin-bottom:4px}
+
+/* Reserve a lane between the joystick and centred phone control. */
+@media (orientation:landscape) and (max-width:1023px) and (max-height:600px){
+ .flash-mission{left:calc(max(18px,env(safe-area-inset-left)) + clamp(76px,12vw,110px));right:calc(50% + 42px);bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));max-width:none}
+}
+
+/* Desktop dialogs render at 1.5x. Reserve 128 physical pixels above the
+   bottom-anchored phone for the HUD, and its full rendered width beside the
+   interaction control. */
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
+ body:has(.android-game) .dialog.dialog.dialog:has(.phone-device){height:min(480px,calc((var(--app-height,100dvh) - 128px)/1.5))}
+ body:has(.phone-overlay) .android-actions{right:474px}
+}
+
+/* The movement pad is intentionally twice the former rendered diameter on
+   every landscape device family. Move it into the map and keep the optional
+   mission in a separate lane rather than layering controls. */
+@media (orientation:landscape){
+ .android-controls #joystick{width:160px;height:160px;translate:36px -54px}
+ .flash-mission{left:calc(max(18px,env(safe-area-inset-left)) + 208px);right:auto;top:88px;bottom:auto;max-width:180px}
+}
+@media (orientation:landscape) and (max-width:740px){
+ .android-controls #joystick{width:152px;height:152px}
+}
+@media (orientation:landscape) and (max-height:340px){
+ .android-controls #joystick{width:136px;height:136px;translate:36px -62px}
+ .flash-mission{max-width:180px}
+}
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
+ .android-controls #joystick{width:216px;height:216px;translate:36px -52px}
+ .flash-mission{left:300px;top:auto;bottom:24px;max-width:min(250px,calc(50vw - 350px))}
+}
+@media (min-width:1024px) and (orientation:landscape) and (max-height:340px) and (hover:hover) and (pointer:fine){
+ .android-controls #joystick{translate:36px 16px}
+}

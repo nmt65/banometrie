@@ -41,29 +41,30 @@ function fakeContext() {
   const gains: FakeGain[] = [];
   const filters: FakeFilter[] = [];
   const sources: FakeSource[] = [];
+  const calls: string[] = [];
   const context = {
     currentTime: 3,
     state: "suspended",
     destination: new FakeNode(),
-    resume: vi.fn(async () => { context.state = "running"; }),
+    resume: vi.fn(async () => { calls.push("resume"); context.state = "running"; }),
     suspend: vi.fn(async () => { context.state = "suspended"; }),
     createGain: () => { const node = new FakeGain(); gains.push(node); return node; },
     createBiquadFilter: () => { const node = new FakeFilter(); filters.push(node); return node; },
-    createOscillator: () => { const node = new FakeSource(); sources.push(node); return node; },
+    createOscillator: () => { const node = new FakeSource(); const start=node.start.bind(node);node.start=()=>{calls.push("start");start();};sources.push(node); return node; },
     createBuffer: (_channels: number, length: number) => ({getChannelData: () => new Float32Array(length)}),
-    createBufferSource: () => { const node = new FakeSource(); sources.push(node); return node; },
+    createBufferSource: () => { const node = new FakeSource(); const start=node.start.bind(node);node.start=()=>{calls.push("start");start();};sources.push(node); return node; },
     sampleRate: 8000,
   };
-  return {context, gains, filters, sources};
+  return {context, gains, filters, sources, calls};
 }
 
 afterEach(() => vi.useRealTimers());
 
 describe("ride audio", () => {
-  it("reserves an arrival tail only when audible motion is enabled", () => {
+  it("reserves an arrival tail whenever ride sound is enabled", () => {
     expect(rideArrivalDelay(true, false)).toBe(400);
     expect(rideArrivalDelay(false, false)).toBe(0);
-    expect(rideArrivalDelay(true, true)).toBe(0);
+    expect(rideArrivalDelay(true, true)).toBe(400);
   });
 
   it("creates audio only for a started ride and reuses its context on later rides", () => {
@@ -79,6 +80,7 @@ describe("ride audio", () => {
     expect(factory).toHaveBeenCalledTimes(1);
     expect(graph.context.resume).toHaveBeenCalledTimes(2);
     expect(graph.sources.filter((source) => source.started).length).toBeGreaterThanOrEqual(4);
+    expect(graph.calls.indexOf("resume")).toBeLessThan(graph.calls.indexOf("start"));
   });
 
   it("selects the playback audio session before resuming a ride", () => {
@@ -97,25 +99,29 @@ describe("ride audio", () => {
     }
   });
 
-  it("keeps the engine quietly audible without allowing an over-loud mix", () => {
+  it("puts useful engine energy in the 250–1200 Hz range without overpowering narration", () => {
     vi.useFakeTimers();
     const graph = fakeContext();
     const audio = createRideAudio({contextFactory: () => graph.context, isHidden: () => false});
 
     audio.start();
+    audio.phase("idle");
     audio.phase("boarding");
     audio.phase("driving");
     audio.phase("arrival");
 
     const scheduledFrequencies = graph.sources.flatMap((source) => source.frequency.events.map((event) => event[1]));
-    expect(scheduledFrequencies.some((frequency) => frequency >= 70)).toBe(true);
+    const phoneAudibleFrequencies = scheduledFrequencies.filter((frequency) => frequency >= 250 && frequency <= 1200);
+    expect(phoneAudibleFrequencies.length).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...phoneAudibleFrequencies)).toBeGreaterThanOrEqual(700);
+    expect(graph.sources.some(source=>source.frequency.events.some(event=>event[0]==="target"&&event[1]===280))).toBe(true);
     const peak = (gain: FakeGain) => Math.max(...gain.gain.events.map((event) => event[1]));
     const masterPeak = peak(graph.gains[0]);
     const engineFundamentalPeak = masterPeak * peak(graph.gains[1]);
     const combinedSourcePeak = graph.gains.slice(1).reduce((sum, gain) => sum + masterPeak * peak(gain), 0);
-    expect(engineFundamentalPeak).toBeGreaterThanOrEqual(0.005);
+    expect(engineFundamentalPeak).toBeGreaterThanOrEqual(0.008);
     expect(engineFundamentalPeak).toBeLessThanOrEqual(0.04);
-    expect(combinedSourcePeak).toBeLessThanOrEqual(0.08);
+    expect(combinedSourcePeak).toBeLessThanOrEqual(0.3);
     vi.advanceTimersByTime(750);
     expect(graph.sources.every((source) => source.stopped)).toBe(true);
   });

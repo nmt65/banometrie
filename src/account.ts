@@ -1,3 +1,4 @@
+import './account.css';
 import { createClient } from "@supabase/supabase-js";
 import { validateSave, type GameState } from "./engine";
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabase-config";
@@ -7,6 +8,7 @@ export type AccountHooks = {
   setGame(game: GameState): void;
   notify(message: string): void;
   render(): void;
+  showAccount?(): void;
 };
 
 type Result<T = unknown> = Promise<{
@@ -28,6 +30,11 @@ export type AccountClient = {
       email: string;
       password: string;
     }): Result<{ session: Session | null }>;
+    resend(credentials: {
+      type: "signup";
+      email: string;
+      options: { emailRedirectTo: string };
+    }): Result;
     signOut(): Result;
     resetPasswordForEmail(
       email: string,
@@ -56,7 +63,13 @@ type Phase =
   | "ready"
   | "conflict"
   | "offline"
-  | "recovery";
+  | "recovery"
+  | "sign-up"
+  | "signup-sent"
+  | "forgot-password"
+  | "reset-sent"
+  | "success"
+  | "link-expired";
 
 let client: AccountClient | null = null;
 let hooks: AccountHooks | null = null;
@@ -72,6 +85,7 @@ let unsubscribe: (() => void) | null = null;
 let deleteConfirm = false;
 let loadedUser = "";
 let authEpoch = 0;
+let lastEmail = "";
 
 const esc = (value: unknown) =>
   String(value ?? "").replace(
@@ -88,6 +102,32 @@ const redirectUrl = () =>
   typeof location === "undefined"
     ? ""
     : `${location.origin}${location.pathname}`;
+const callbackError = () => {
+  if (typeof location === "undefined") return "";
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  return (
+    hash.get("error_code") ||
+    query.get("error_code") ||
+    hash.get("error") ||
+    query.get("error") ||
+    (/(expired|invalid)/i.test(hash.get("error_description") ?? "")
+      ? "invalid_link"
+      : "")
+  );
+};
+const scrubCallbackUrl = () => {
+  if (typeof location === "undefined" || typeof history === "undefined") return;
+  const query = new URLSearchParams(location.search);
+  for (const key of ["code", "error", "error_code", "error_description"])
+    query.delete(key);
+  const suffix = query.toString();
+  history.replaceState(
+    history.state ?? null,
+    "",
+    `${location.pathname}${suffix ? `?${suffix}` : ""}`,
+  );
+};
 
 function message(error: { message: string }): string {
   if (/invalid login credentials/i.test(error.message))
@@ -102,6 +142,21 @@ function message(error: { message: string }): string {
     return "Conexiunea nu este disponibilă. Progresul local rămâne în siguranță.";
   return "Operația nu a putut fi încheiată. Încearcă din nou.";
 }
+
+const validEmail = (value: string) =>
+  value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const enumerationSafe = (error: { code?: string; message: string }) =>
+  /^(user_not_found|email_not_found)$/.test(error.code ?? "") ||
+  (/user|email|address/i.test(error.message) &&
+    /not found|does not exist|isn't registered|not registered/i.test(
+      error.message,
+    ));
+const emailDeliveryMessage = (error: { code?: string; message: string }) =>
+  /rate|too many|over_email_send_rate_limit/i.test(
+    `${error.code ?? ""} ${error.message}`,
+  )
+    ? "Ai cerut prea multe mesaje într-un timp scurt. Încearcă din nou mai târziu."
+    : "Mesajul nu a putut fi trimis acum. Încearcă din nou mai târziu.";
 
 function refresh() {
   hooks?.render();
@@ -295,11 +350,14 @@ export function initAccount(
   queued = null;
   deleteConfirm = false;
   loadedUser = "";
+  lastEmail = "";
   const instanceEpoch = authEpoch;
   const listener = client.auth.onAuthStateChange((event, nextSession) => {
     if (event === "PASSWORD_RECOVERY") {
       session = nextSession;
       phase = "recovery";
+      scrubCallbackUrl();
+      nextHooks.showAccount?.();
       refresh();
       return;
     }
@@ -319,6 +377,12 @@ export function initAccount(
       void establish(nextSession);
   });
   unsubscribe = () => listener.data.subscription.unsubscribe();
+  if (callbackError()) {
+    phase = "link-expired";
+    scrubCallbackUrl();
+    nextHooks.showAccount?.();
+    refresh();
+  }
   void client.auth.getSession().then(({ data, error }) => {
     if (authEpoch !== instanceEpoch || session) return;
     if (error) nextHooks.notify(message(error));
@@ -355,9 +419,32 @@ export async function handleAccountAction(
   const password = field(target, "#account-password", false);
   const newPassword = field(target, "#account-new-password", false);
   try {
+    if (action === "account-show-signup") {
+      phase = "sign-up";
+      refresh();
+      return true;
+    }
+    if (action === "account-show-signin") {
+      phase = "signed-out";
+      refresh();
+      return true;
+    }
+    if (action === "account-show-reset") {
+      phase = "forgot-password";
+      refresh();
+      return true;
+    }
     if (action === "account-signup" || action === "account-signin") {
       if (!email || !password) {
         suppliedHooks.notify("Completează adresa și parola.");
+        return true;
+      }
+      if (!validEmail(email)) {
+        suppliedHooks.notify("Introdu o adresă de e-mail validă.");
+        return true;
+      }
+      if (action === "account-signup" && password.length < 8) {
+        suppliedHooks.notify("Parola trebuie să aibă cel puțin 8 caractere.");
         return true;
       }
       const result =
@@ -368,25 +455,63 @@ export async function handleAccountAction(
               options: { emailRedirectTo: redirectUrl() },
             })
           : await client.auth.signInWithPassword({ email, password });
-      if (result.error) suppliedHooks.notify(message(result.error));
-      else if (action === "account-signup" && !result.data.session)
-        suppliedHooks.notify(
-          "Contul a fost creat. Verifică mesajul de confirmare dacă proiectul solicită confirmarea adresei.",
-        );
+      if (result.error) {
+        if (
+          action === "account-signup" &&
+          /already registered|already exists/i.test(result.error.message)
+        ) {
+          lastEmail = email;
+          phase = "signup-sent";
+          refresh();
+        } else if (
+          action === "account-signin" &&
+          /email not confirmed/i.test(result.error.message)
+        ) {
+          lastEmail = email;
+          phase = "signup-sent";
+          suppliedHooks.notify("Adresa trebuie confirmată înainte de autentificare.");
+          refresh();
+        } else suppliedHooks.notify(message(result.error));
+      } else if (action === "account-signup" && !result.data.session) {
+        lastEmail = email;
+        phase = "signup-sent";
+        refresh();
+      }
       return true;
     }
-    if (action === "account-reset") {
+    if (action === "account-send-reset") {
       if (!email) {
         suppliedHooks.notify("Introdu adresa contului.");
+        return true;
+      }
+      if (!validEmail(email)) {
+        suppliedHooks.notify("Introdu o adresă de e-mail validă.");
         return true;
       }
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl(),
       });
+      if (!error || enumerationSafe(error)) {
+        phase = "reset-sent";
+        refresh();
+      } else suppliedHooks.notify(emailDeliveryMessage(error));
+      return true;
+    }
+    if (action === "account-resend-confirmation") {
+      if (!lastEmail) {
+        phase = "sign-up";
+        refresh();
+        return true;
+      }
+      const { error } = await client.auth.resend({
+        type: "signup",
+        email: lastEmail,
+        options: { emailRedirectTo: redirectUrl() },
+      });
       suppliedHooks.notify(
-        error
-          ? message(error)
-          : "Dacă adresa aparține unui cont, vei primi instrucțiunile de recuperare.",
+        !error || enumerationSafe(error)
+          ? "Dacă adresa poate fi confirmată, un mesaj nou este pe drum."
+          : emailDeliveryMessage(error),
       );
       return true;
     }
@@ -401,13 +526,15 @@ export async function handleAccountAction(
       if (!sameAccount(actionEpoch, actionUserId)) return true;
       if (error) suppliedHooks.notify(message(error));
       else {
-        suppliedHooks.notify("Parola a fost schimbată.");
         if (session) await establish(session);
-        else {
-          phase = "signed-out";
-          refresh();
-        }
+        phase = "success";
+        refresh();
       }
+      return true;
+    }
+    if (action === "account-success-close") {
+      phase = session ? "ready" : "signed-out";
+      refresh();
       return true;
     }
     if (action === "account-retry" && session) {
@@ -480,9 +607,21 @@ export async function handleAccountAction(
 
 export function renderAccount(): string {
   if (phase === "recovery")
-    return `<section class="account-panel"><span class="account-kicker">Recuperare sigură</span><h3>Alege o parolă nouă</h3><label>Parolă nouă<input id="account-new-password" type="password" minlength="8" autocomplete="new-password"></label><button class="btn primary" data-action="account-change-password">Schimb parola</button></section>`;
+    return `<form class="account-panel account-flow" data-account-form novalidate><span class="account-kicker">Recuperare sigură</span><div class="account-status-icon" aria-hidden="true">↻</div><h3>Alege o parolă nouă</h3><p>Folosește cel puțin 8 caractere și o parolă pe care nu o reutilizezi în altă parte.</p><label>Parolă nouă<input id="account-new-password" type="password" minlength="8" autocomplete="new-password"></label><button type="submit" class="btn primary" data-action="account-change-password">Salvez parola nouă</button></form>`;
+  if (phase === "link-expired")
+    return `<section class="account-panel account-flow account-status"><span class="account-kicker">Recuperare întreruptă</span><div class="account-status-icon is-warning" aria-hidden="true">!</div><h3>Linkul nu mai este valabil</h3><p>Linkurile de securitate expiră și pot fi folosite o singură dată. Cere unul nou pentru a continua în siguranță.</p><button class="btn primary" data-action="account-show-reset">Cer un link nou</button><button class="btn text-btn" data-action="account-show-signin">Înapoi la autentificare</button></section>`;
+  if (phase === "success")
+    return `<section class="account-panel account-flow account-status"><span class="account-kicker">Actualizare reușită</span><div class="account-status-icon is-success" aria-hidden="true">✓</div><h3>Parola a fost schimbată</h3><p>Poți continua aventura. Salvarea locală a rămas pe dispozitiv, iar sincronizarea contului poate continua.</p><button class="btn primary" data-action="account-success-close">Continuă la cont</button></section>`;
+  if (phase === "signup-sent")
+    return `<section class="account-panel account-flow account-status"><span class="account-kicker">Un pas de siguranță</span><div class="account-status-icon" aria-hidden="true">✉</div><h3>Verifică adresa de e-mail</h3><p>Dacă adresa poate fi folosită pentru acest cont, vei primi un mesaj de confirmare. Deschide linkul pe același dispozitiv sau revino apoi în joc.</p><p class="account-fine">Nu ai primit mesajul? Verifică și folderul Spam înainte de retrimitere.</p><button class="btn primary" data-action="account-resend-confirmation">Retrimite confirmarea</button><button class="btn text-btn" data-action="account-show-signin">Înapoi la autentificare</button></section>`;
+  if (phase === "reset-sent")
+    return `<section class="account-panel account-flow account-status"><span class="account-kicker">Cerere înregistrată</span><div class="account-status-icon" aria-hidden="true">✉</div><h3>Verifică mesajele primite</h3><p>Dacă există un cont pentru adresă, vei primi un link pentru alegerea unei parole noi. Mesajul poate ajunge în câteva minute.</p><p class="account-fine">Din motive de confidențialitate, nu confirmăm dacă o adresă este sau nu înregistrată.</p><button class="btn secondary" data-action="account-show-reset">Trimit din nou</button><button class="btn text-btn" data-action="account-show-signin">Înapoi la autentificare</button></section>`;
+  if (phase === "forgot-password")
+    return `<form class="account-panel account-flow" data-account-form novalidate><span class="account-kicker">Acces la cont</span><h3>Recuperează parola</h3><p>Introdu adresa contului. Dacă este înregistrată, vei primi un link de unică folosință.</p><label>Adresă de e-mail<input id="account-email" type="email" autocomplete="email" inputmode="email"></label><button type="submit" class="btn primary" data-action="account-send-reset">Trimite linkul de recuperare</button><button type="button" class="btn text-btn" data-action="account-show-signin">Înapoi la autentificare</button></form>`;
+  if (phase === "sign-up")
+    return `<form class="account-panel account-flow" data-account-form novalidate><span class="account-kicker">Cont opțional</span><h3>Creează contul opțional</h3><p>Contul te ajută să continui pe alt dispozitiv. Jocul rămâne disponibil și fără cont.</p><label>Adresă de e-mail<input id="account-email" type="email" autocomplete="email" inputmode="email"></label><label>Parolă<input id="account-password" type="password" minlength="8" autocomplete="new-password"></label><button type="submit" class="btn primary" data-action="account-signup">Creează contul</button><p class="account-fine">Vei confirma adresa printr-un mesaj de securitate. Nu trimitem reclame.</p><button type="button" class="btn text-btn" data-action="account-show-signin">Am deja cont</button></form>`;
   if (!session)
-    return `<section class="account-panel"><span class="account-kicker">Cont opțional</span><h3>Joacă aici sau continuă pe alt dispozitiv</h3><p>Contul sincronizează numai salvarea jocului. Evaluările și pseudonimul nu sunt încărcate separat.</p><label>Adresă de e-mail<input id="account-email" type="email" autocomplete="email" inputmode="email"></label><label>Parolă<input id="account-password" type="password" minlength="8" autocomplete="current-password"></label><div class="account-actions"><button class="btn primary" data-action="account-signin">Intră în cont</button><button class="btn secondary" data-action="account-signup">Creează cont</button></div><button class="btn text-btn" data-action="account-reset">Am uitat parola</button><button class="btn text-btn" data-action="account-guest">Continui ca invitat</button></section>`;
+    return `<form class="account-panel" data-account-form novalidate><span class="account-kicker">Cont opțional</span><h3>Joacă aici sau continuă pe alt dispozitiv</h3><p>Contul sincronizează numai salvarea jocului. Evaluările rămân pe dispozitiv.</p><label>Adresă de e-mail<input id="account-email" type="email" autocomplete="email" inputmode="email"></label><label>Parolă<input id="account-password" type="password" minlength="8" autocomplete="current-password"></label><button type="submit" class="btn primary" data-action="account-signin">Intră în cont</button><div class="account-secondary-actions"><button type="button" class="btn secondary" data-action="account-show-signup">Creează cont</button><button type="button" class="btn text-btn" data-action="account-show-reset">Am uitat parola</button></div><button type="button" class="btn text-btn" data-action="account-guest">Continui ca invitat</button></form>`;
   if (phase === "loading")
     return `<section class="account-panel" aria-busy="true"><h3>Verificăm salvarea…</h3><p>Progresul local nu este modificat în acest pas.</p></section>`;
   if ((phase === "choice" || phase === "conflict") && choice)

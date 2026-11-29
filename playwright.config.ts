@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['journey.spec.ts', 'choices.spec.ts', 'account.spec.ts'],
+  testMatch: ['journey.spec.ts', 'choices.spec.ts', 'account.spec.ts', 'audit.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
