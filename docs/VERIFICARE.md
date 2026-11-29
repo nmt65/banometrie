@@ -1,6 +1,6 @@
 # Verificare — 29 noiembrie 2026
 
-- 154 teste unitare trecute: motor, salvare, întrebări, conturi, voce, geometrie, meniuri și export Word.
+- 171 teste unitare trecute: motor, salvare, întrebări, conturi, voce, geometrie, meniuri și export Word.
 - TypeScript verificat. Build de producție verificat.
 - Parcurgere independentă în browser, prin interfață, luni–vineri: personaj nou, buget, ajutor zilnic, școală, hrană, depozit de 20 lei, scadență, urgență, raport de vineri și descărcare Word. Zero erori JavaScript; un raport creat. Scriptul QA local a păstrat înregistrarea în outputs/parcurgere.
 - Verificări vizuale: NPC frontal, text în bulă, provocări și lecții în popupuri separate; avatar complet la probă; nuanța ținutei în cadrele de mers.
@@ -9,7 +9,7 @@
 
 Conturile publice și configurarea e-mailurilor sunt o etapă separată, amânată de utilizator. Nu s-au trimis mesaje reale de confirmare sau recuperare.
 
-Verificare finală extinsă: cinci zile complete la 844×390, inclusiv proba gecii, amânarea cumpărăturii, cumpărarea căștilor, atelierul, mesajul OTP fictiv, biletul la cinema, coșul de cumpărături, depozitul, rezerva, urgența, evaluarea finală și raportul Word. Zero erori JavaScript. Ultima rulare completă: toate cele 12 scenarii Playwright au trecut, inclusiv rapoarte distincte pe două săptămâni.
+Verificare finală extinsă: cinci zile complete la 844×390, inclusiv proba gecii, amânarea cumpărăturii, cumpărarea căștilor, atelierul, mesajul OTP fictiv, biletul la cinema, coșul de cumpărături, depozitul, rezerva, urgența, evaluarea finală și raportul Word. Zero erori JavaScript. Ultima rulare completă: toate cele 13 scenarii Playwright au trecut, inclusiv rapoarte distincte pe două săptămâni.
 
 Verificări suplimentare de browser, Chromium și WebKit: ecranul folosește înălțimea disponibilă când bara browserului se schimbă; harta păstrează proporțiile, cu o cameră mobilă pe ecrane scunde. La 844×280 și 852×300 meniul rămâne în ecran, iar lecțiile au antet fix și derulare internă. La 1366×768 lecția este centrată, 620×562 px; provocările și atelierul au lățime limitată și text lizibil. Acestea sunt simulări în browsere, nu teste pe un iPhone fizic.
 
@@ -25,6 +25,8 @@ Simplificarea parcurgerii: pauza are trei acțiuni, jurnalul grupează instrumen
 
 Interfața de laptop cu mouse este mărită automat la 150%; geometria orașului rămâne în coordonatele imaginii. iOS folosește fundal continuu și dimensiunile vizibile ale browserului. Mersul este 90 px/s manual; drumurile automate folosesc 100 px/s și 0,9–12 secunde. Misiunea fulger nu mai reia o întârziere de 8 secunde la fiecare închidere de dialog, iar întrebările sale funcționează și după prima săptămână.
 
-Ultima verificare integrată: 154 teste unitare și toate cele 9 scenarii de browser au trecut. Parcurgere completă suplimentară pe laptop 1366×768 cu interfața de 150%, inclusiv opțiuni, depozit, rezervă, școală, hrană, urgență, raport, test final și descărcare Word: cinci zile, un raport, zero erori JavaScript. Verificarea comenzilor la 1024×600, 1280×720, 1366×768, 1536×864 și 1920×1080 nu a găsit intersecții sau butoane ieșite din ecran.
+Ultima verificare integrată: 171 teste unitare și toate cele 9 scenarii de browser au trecut. Parcurgere completă suplimentară pe laptop 1366×768 cu interfața de 150%, inclusiv opțiuni, depozit, rezervă, școală, hrană, urgență, raport, test final și descărcare Word: cinci zile, un raport, zero erori JavaScript. Verificarea comenzilor la 1024×600, 1280×720, 1366×768, 1536×864 și 1920×1080 nu a găsit intersecții sau butoane ieșite din ecran.
 
 Ultimele regresii: WASD/joystick se mișcă în două dimensiuni pe lățimea pavajului; poziția este păstrată la redeschiderea orașului. Clicul pe clădire eliberează comenzile manuale, evitând două animații simultane. Misiunea fulger anunță disponibilitatea fără să întrerupă traseul cu un popup. Instalarea are ofertă nativă unde este disponibilă și ghid Safari pe iPhone. Safari mobil reutilizează un element media autorizat la prima atingere, cu deblocare prin evenimente și termen maxim, plus protecție contra anulărilor vechi. Verificarea efectivă a redării cu profil iPhone în Chromium și WebKit arată currentTime în creștere, paused=false și zero butoane Ascultă. Verificarea fizică pe iPhone rămâne la utilizator.
+
+Bonus pentru note: 5 lei pentru nota virtuală 8–10, acordat atomic cu cei 3 lei ai misiunii. Repetarea sau îmbunătățirea după finalizare nu schimbă nota și nu dublează plata. Salvările vechi fără schoolGrades sunt acceptate fără recompense retroactive. Notele și bonusurile sunt afișate în joc și în raportul Word. Ultima verificare: 171 teste unitare, 13 scenarii de browser, plus verificare vizuală WebKit 844×280; nota 10 produce sold 308 lei din 300 și o singură intrare parentală de 5 lei.

@@ -18,6 +18,8 @@ import {
 import type { AssessmentResult } from "./assessment";
 import {
   BUY_ITEMS,
+  PARENT_GRADE_BONUS,
+  PARENT_GRADE_MIN,
   available,
   type DecisionRecord,
   type GameState,
@@ -329,6 +331,15 @@ function reportChildren(game: GameState, assessments: AssessmentResult[]) {
     );
   }
 
+  if (game.schoolGrades.length) {
+    children.push(
+      heading("Note virtuale din provocări", HeadingLevel.HEADING_1),
+      body("Notele provin din activitățile jocului și sunt separate de evaluarea inițială și finală. Pentru note de 8–10, familia virtuală oferă un bonus de 5 lei, o singură dată pe zi."),
+      table(["Ziua", "Nota", "Bonus de la părinți"], game.schoolGrades.map(entry => [
+        String(entry.day), `${entry.grade}/10`, money(entry.grade >= PARENT_GRADE_MIN ? PARENT_GRADE_BONUS : 0),
+      ]), [20, 25, 55]),
+    );
+  }
   children.push(
     heading("Evaluare și reflecție", HeadingLevel.HEADING_1),
     heading("Evaluare de cunoștințe", HeadingLevel.HEADING_2),

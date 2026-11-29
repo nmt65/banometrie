@@ -48,6 +48,8 @@ Depozitul poate fi deschis inclusiv joi sau vineri; în acest caz scadența poat
 
 ## Restaurarea unei salvări
 
-`validateSave` nu repară și nu migrează date. Returnează o copie izolată numai pentru versiunea 1 și respinge valori NaN, fracționare, nesigure, negative, liste duplicate, zile imposibile, istoric inconsistent și combinații care ar produce disponibil negativ. Mai verifică relația dintre zilele finalizate, cheile `claimed`, inventar, urgență și necesitățile rămase.
+`validateSave` validează salvări v2 și migrează structura v1. Pentru salvările v2 vechi, absența listei `schoolGrades` este interpretată ca listă goală, fără bonusuri retroactive. Valorile existente invalide nu sunt șterse sau corectate: sunt respinse. Soldul, cheile zilnice, notele și intrările de recompensă trebuie să se reconcilieze exact.
 
-Această strictețe intenționată previne ca date locale corupte sau editate să ocolească regulile economice. O versiune viitoare a structurii trebuie migrată separat înainte de validare.
+## Bonusuri de la părinții virtuali
+
+Finalizarea școlii păstrează recompensa de 3 lei. O notă virtuală între 8 și 10 acordă suplimentar 5 lei, în aceeași tranzacție. Plata se acordă automat o singură dată pe zi; refacerea întrebării sau a mini-jocului nu modifică nota deja înregistrată. Bonusul apare ca venit în jurnal și raportul săptămânal. Notele din provocări sunt separate de pretest și posttest.

@@ -154,6 +154,7 @@ export type GameState = {
   inventory: string[];
   fedDays: number[];
   schoolDays: number[];
+  schoolGrades: { day: number; grade: number }[];
   history: HistoryEntry[];
   emergency: string | null;
   deposit: {
@@ -173,7 +174,7 @@ export type GameState = {
 };
 export type Action =
   | { type: "start" }
-  | { type: "school" }
+  | { type: "school"; grade?: number }
   | { type: "chore" }
   | { type: "surprise" }
   | { type: "food"; option: "standard" | "budget" }
@@ -208,6 +209,8 @@ const INITIAL_BALANCE = 30_000,
   INITIAL_RESERVE = 2_000,
   DAILY_NEEDS = 4_000,
   EMERGENCY_COST = 3_000;
+export const PARENT_GRADE_BONUS = 500;
+export const PARENT_GRADE_MIN = 8;
 const VALID_ITEMS = new Set(Object.keys(BUY_ITEMS));
 const EMERGENCY_CHOICES = new Set(["reserve", "available", "repair"]);
 const MEALS = new Map(MEAL_OPTIONS.map((o) => [o.id, o]));
@@ -256,6 +259,7 @@ function empty(p: Profile, emergencyDay: 3 | 5 = 5): GameState {
     inventory: [],
     fedDays: [],
     schoolDays: [],
+    schoolGrades: [],
     history: [],
     emergency: null,
     deposit: null,
@@ -517,6 +521,11 @@ export function applyAction(state: GameState, action: Action): ActionResult {
   if (blocked) return no(state, blocked);
   switch (action.type) {
     case "school": {
+      if (
+        action.grade !== undefined &&
+        (!Number.isInteger(action.grade) || action.grade < 1 || action.grade > 10)
+      )
+        return no(state, "Nota trebuie să fie un număr întreg între 1 și 10.");
       const c = `school:${state.day}`;
       if (state.claimed.includes(c))
         return no(state, "Misiunea școlară a fost deja finalizată azi.");
@@ -526,7 +535,24 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       n.claimed.push(c);
       n.schoolDays.push(n.day);
       record(n, "Misiune școlară", 300, "reward");
-      return yes(n, "Ai primit 3 lei în simulare.");
+      if (action.grade !== undefined) {
+        n.schoolGrades.push({ day: n.day, grade: action.grade });
+        if (action.grade >= PARENT_GRADE_MIN) {
+          n.balance += PARENT_GRADE_BONUS;
+          record(
+            n,
+            `Recompensă părinți · nota ${action.grade}`,
+            PARENT_GRADE_BONUS,
+            "reward",
+          );
+        }
+      }
+      return yes(
+        n,
+        action.grade !== undefined && action.grade >= PARENT_GRADE_MIN
+          ? "Ai primit 3 lei pentru misiune și 5 lei de la părinți."
+          : "Ai primit 3 lei în simulare.",
+      );
     }
     case "chore":
     case "surprise": {
@@ -880,6 +906,7 @@ function migrate(v: Record<string, any>): GameState {
     phoneDecisions: [],
     businessRuns: [],
     decisions: [],
+    schoolGrades: [],
   };
   if (!("deposit" in v)) n.deposit = null;
   return n as GameState;
@@ -940,35 +967,38 @@ function validateCorrelations(s: GameState) {
     if (!safe(reserve)) return false;
   }
   if (reserve !== s.reserve) return false;
-  const rewards = s.history.filter((e) => e.kind === "reward");
-  if (
-    rewards.length !==
-    s.schoolDays.length +
-      s.claimed.filter(
-        (c) => c.startsWith("chore:") || c.startsWith("surprise:"),
-      ).length
-  )
-    return false;
-  for (const d of s.schoolDays)
-    if (
-      !rewards.some(
-        (e) => e.day === d && e.label === "Misiune școlară" && e.amount === 300,
-      )
-    )
-      return false;
+  const expectedRewards: { day: number; label: string; amount: number }[] =
+    s.schoolDays.map((day) => ({
+      day,
+      label: "Misiune școlară",
+      amount: 300,
+    }));
+  for (const { day, grade } of s.schoolGrades)
+    if (grade >= PARENT_GRADE_MIN)
+      expectedRewards.push({
+        day,
+        label: `Recompensă părinți · nota ${grade}`,
+        amount: PARENT_GRADE_BONUS,
+      });
   for (const claim of s.claimed) {
     const match = /^(chore|surprise):(\d+)$/.exec(claim);
     if (!match) continue;
     const label =
       match[1] === "chore" ? "Sarcină casnică" : "Întrebare surpriză";
-    if (
-      !rewards.some(
-        (e) =>
-          e.day === Number(match[2]) && e.label === label && e.amount === 200,
-      )
-    )
-      return false;
+    expectedRewards.push({ day: Number(match[2]), label, amount: 200 });
   }
+  const rewardSignature = (e: { day: number; label: string; amount: number }) =>
+    `${e.day}\u0000${e.label}\u0000${e.amount}`;
+  const actualRewardSignatures = s.history
+    .filter((e) => e.kind === "reward")
+    .map(rewardSignature)
+    .sort();
+  const expectedRewardSignatures = expectedRewards.map(rewardSignature).sort();
+  if (
+    JSON.stringify(actualRewardSignatures) !==
+    JSON.stringify(expectedRewardSignatures)
+  )
+    return false;
   const budgets = s.history.filter((e) => e.kind === "budget");
   if (s.started) {
     if (
@@ -1173,6 +1203,7 @@ export function validateSave(input: unknown): GameState | null {
       input.version === 1
         ? migrate(input)
         : (structuredClone(input) as GameState);
+    if (!legacy && !("schoolGrades" in input)) s.schoolGrades = [];
     if (
       s.version !== 2 ||
       !rec(s.profile) ||
@@ -1197,6 +1228,7 @@ export function validateSave(input: unknown): GameState | null {
       "inventory",
       "fedDays",
       "schoolDays",
+      "schoolGrades",
       "history",
       "reports",
       "deferredPurchases",
@@ -1242,6 +1274,18 @@ export function validateSave(input: unknown): GameState | null {
           d >= 1 &&
           d <= s.day &&
           (i === 0 || s.schoolDays[i - 1] < d),
+      ) ||
+      !s.schoolGrades.every(
+        (entry, i) =>
+          rec(entry) &&
+          Number.isSafeInteger(entry.day) &&
+          entry.day >= 1 &&
+          entry.day <= s.day &&
+          Number.isInteger(entry.grade) &&
+          entry.grade >= 1 &&
+          entry.grade <= 10 &&
+          s.schoolDays.includes(entry.day) &&
+          (i === 0 || s.schoolGrades[i - 1].day < entry.day),
       )
     )
       return null;

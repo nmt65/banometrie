@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { getQuestion } from '../src/content';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -57,11 +58,22 @@ async function openChallenge(page: Page, challenge: string) {
   await expect(dialog(page)).toHaveAccessibleName('Provocarea ta');
 }
 
-async function completeSchool(page: Page, answerIndex = 0) {
+async function schoolAnswerIndex(page: Page, correct: boolean) {
+  const { state, seed } = await page.evaluate(() => ({
+    state: JSON.parse(localStorage.getItem('pana-vineri-v1')!),
+    seed: localStorage.getItem('pv-question-seed')!,
+  }));
+  const subject = (await dialog(page).locator('.quiz-kicker').textContent())!.split(' · ')[0];
+  const question = getQuestion(((state.day - 1) % 5) + 1, subject, state.profile.grade, `${seed}:${state.day}`);
+  return correct ? question.correct : (question.correct + 1) % question.options.length;
+}
+
+async function completeSchool(page: Page, answerIndex?: number) {
   await openMissionPlace(page, 'school');
   const school = dialog(page);
   await expect(school).toHaveAccessibleName('Provocarea ta');
-  await school.locator(`[data-action="answer"][data-kind="school"][data-index="${answerIndex}"]`).click();
+  const index = answerIndex ?? await schoolAnswerIndex(page, false);
+  await school.locator(`[data-action="answer"][data-kind="school"][data-index="${index}"]`).click();
   await school.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
   await openMissions(page);
   await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
@@ -89,6 +101,28 @@ async function completeAssessment(page: Page, answers: number[]) {
 
 test.beforeEach(async ({ page }) => {
   page.on('dialog', (nativeDialog) => nativeDialog.dismiss());
+});
+
+test('nota bună aduce o singură recompensă de la părinți și rămâne salvată', async ({ page }) => {
+  await startWithBudget(page);
+  await openMissionPlace(page, 'school');
+  const correctIndex = await schoolAnswerIndex(page, true);
+  await dialog(page).locator(`[data-action="answer"][data-index="${correctIndex}"]`).click();
+  await expect(dialog(page).locator('.school-grade-feedback')).toContainText('10/10');
+  await expect(dialog(page).locator('.school-grade-feedback')).toContainText('+5 lei de la părinți');
+  await dialog(page).locator('[data-action="complete-quiz"]').click();
+  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await openMissionPlace(page, 'school');
+  await dialog(page).locator(`[data-action="answer"][data-index="${correctIndex}"]`).click();
+  await dialog(page).locator('[data-action="complete-quiz"]').click();
+  await expect(page.locator('.money-pill')).toContainText('308 lei');
+  await page.reload();
+  await page.locator('[data-action="continue"]').click();
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('pana-vineri-v1')!));
+  expect(state.schoolGrades).toEqual([{ day: 1, grade: 10 }]);
+  expect(state.history.filter((entry: { label: string }) => entry.label.startsWith('Recompensă părinți'))).toHaveLength(1);
+  await openMapPlace(page, 'home');
+  await expect(dialog(page).locator('.parent-grade-note')).toContainText('5 lei');
 });
 
 test('misiunea fulger nu întrerupe drumul către clădire', async ({ page }) => {
@@ -119,7 +153,7 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   // Ziua 1: un răspuns greșit explicat tot permite finalizarea misiunii.
   await openMissionPlace(page, 'school');
   const firstSchool = dialog(page);
-  await firstSchool.locator('[data-action="answer"][data-kind="school"][data-index="1"]').click();
+  await firstSchool.locator(`[data-action="answer"][data-kind="school"][data-index="${await schoolAnswerIndex(page, false)}"]`).click();
   await expect(firstSchool.locator('.feedback')).toBeVisible();
   await expect(firstSchool.locator('.answer-correct')).toHaveCount(1);
   await firstSchool.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
@@ -349,7 +383,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await expect(game.getByText(/2 din 3 contexte/)).toBeVisible();
   await game.locator('[data-action="sort-finish"]').click({ force: true });
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.locator('.money-pill')).toContainText('303 lei');
+  await expect(page.locator('.money-pill')).toContainText('308 lei');
   await openMissions(page);
   await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
 
@@ -359,7 +393,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   const practice = dialog(page);
   await practice.locator('[data-action="answer"][data-kind="school"][data-index="0"]').click();
   await practice.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
-  await expect(page.locator('.money-pill')).toContainText('303 lei');
+  await expect(page.locator('.money-pill')).toContainText('308 lei');
   await expect(page.getByRole('status').last()).toContainText('deja finalizată azi');
 });
 

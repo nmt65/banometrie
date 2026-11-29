@@ -44,6 +44,60 @@ function finishStory(state: GameState) {
 }
 
 describe("vertical slice: prima zi", () => {
+  it.each([8, 10])(
+    "acordă 5 lei în plus pentru nota %i și păstrează recompensa școlară",
+    (grade) => {
+      let state = act(createGame(profile), { type: "start" });
+      state = act(state, { type: "school", grade });
+
+      expect(state.balance).toBe(30_800);
+      expect(state.schoolGrades).toEqual([{ day: 1, grade }]);
+      expect(state.history.slice(-2)).toEqual([
+        { day: 1, label: "Misiune școlară", amount: 300, kind: "reward" },
+        {
+          day: 1,
+          label: `Recompensă părinți · nota ${grade}`,
+          amount: 500,
+          kind: "reward",
+        },
+      ]);
+    },
+  );
+
+  it("înregistrează nota 6 fără bonus și nu permite îmbunătățirea notei după finalizare", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "school", grade: 6 });
+    expect(state.balance).toBe(30_300);
+    expect(state.schoolGrades).toEqual([{ day: 1, grade: 6 }]);
+
+    const repeated = applyAction(state, { type: "school", grade: 10 });
+    expect(repeated.ok).toBe(false);
+    expect(repeated.state).toBe(state);
+    expect(state.balance).toBe(30_300);
+    expect(state.schoolGrades).toEqual([{ day: 1, grade: 6 }]);
+  });
+
+  it("include bonusul părinților în venitul raportului săptămânal", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "school", grade: 10 });
+    state = act(state, { type: "food", option: "standard" });
+    state = act(state, { type: "endDay" });
+    for (let day = 2; day <= 5; day += 1) state = completeRequiredDay(state);
+    expect(state.reports[0].income).toBe(32_000);
+  });
+
+  it.each([0, 11, 7.5, Number.NaN])(
+    "respinge nota invalidă %s fără să schimbe starea",
+    (grade) => {
+      const state = act(createGame(profile), { type: "start" });
+      const result = applyAction(state, { type: "school", grade });
+      expect(result.ok).toBe(false);
+      expect(result.state).toBe(state);
+      expect(state.balance).toBe(30_000);
+      expect(state.schoolDays).toEqual([]);
+    },
+  );
+
   it("încheie prima zi fără ajutor acasă sau atelier și păstrează salvarea validă", () => {
     let state = act(createGame(profile), { type: "start" });
     expect(getDayRequirements(state).map((task) => task.id)).toEqual(["school", "food"]);
@@ -519,6 +573,72 @@ describe("decizii comerciale și educaționale v2", () => {
 });
 
 describe("restaurarea salvării", () => {
+  it("normalizează salvările v2 vechi fără catalog, fără a schimba soldul", () => {
+    let oldSave: any = act(createGame(profile), { type: "start" });
+    oldSave = act(oldSave, { type: "school" });
+    const balance = oldSave.balance;
+    delete oldSave.schoolGrades;
+
+    const restored = validateSave(oldSave);
+    expect(restored).not.toBeNull();
+    expect(restored?.schoolGrades).toEqual([]);
+    expect(restored?.balance).toBe(balance);
+  });
+
+  it("restaurează catalogul și bonusul dintr-o salvare nouă", () => {
+    let state = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "school", grade: 10 });
+    expect(validateSave(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
+  it.each([
+    [
+      "bonus lipsă",
+      (s: any) => {
+        s.history.pop();
+        s.balance -= 500;
+      },
+    ],
+    [
+      "bonus duplicat",
+      (s: any) => {
+        s.history.push({ ...s.history.at(-1) });
+        s.balance += 500;
+      },
+    ],
+    [
+      "recompensă falsificată",
+      (s: any) => (s.history.at(-1).label = "Cadou fals"),
+    ],
+    [
+      "notă duplicată în aceeași zi",
+      (s: any) => s.schoolGrades.push({ day: 1, grade: 10 }),
+    ],
+    ["notă invalidă", (s: any) => (s.schoolGrades[0].grade = 11)],
+    ["notă fără zi școlară", (s: any) => (s.schoolGrades[0].day = 2)],
+  ])("respinge salvarea cu %s", (_label, corrupt) => {
+    let state: any = act(createGame(profile), { type: "start" });
+    state = act(state, { type: "school", grade: 10 });
+    corrupt(state);
+    expect(validateSave(state)).toBeNull();
+  });
+
+  it("respinge bonusul orfan și un catalog care nu este listă", () => {
+    const orphan: any = act(createGame(profile), { type: "start" });
+    orphan.history.push({
+      day: 1,
+      label: "Recompensă părinți · nota 10",
+      amount: 500,
+      kind: "reward",
+    });
+    orphan.balance += 500;
+    expect(validateSave(orphan)).toBeNull();
+
+    const malformed: any = act(createGame(profile), { type: "start" });
+    malformed.schoolGrades = {};
+    expect(validateSave(malformed)).toBeNull();
+  });
+
   it("acceptă o stare produsă de motor și returnează o copie izolată", () => {
     const original = act(createGame(profile), { type: "start" });
     const restored = validateSave(JSON.parse(JSON.stringify(original)));

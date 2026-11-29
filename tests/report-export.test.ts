@@ -117,7 +117,9 @@ describe("exportul raportului Word", () => {
     });
     URL.revokeObjectURL = vi.fn();
 
-    await exportWord(reportState(), assessments);
+    const state = reportState();
+    state.schoolGrades = [{ day: 1, grade: 10 }, { day: 2, grade: 6 }];
+    await exportWord(state, assessments);
 
     expect(exportedBlob).toBeInstanceOf(Blob);
     expect(exportedBlob?.type).toBe(
@@ -137,6 +139,10 @@ describe("exportul raportului Word", () => {
     expect(documentXml).toContain("Deciziile mele și efectele lor");
     expect(documentXml).toContain("Glosar financiar");
     expect(documentXml).toContain("Evaluare de cunoștințe");
+    expect(documentXml).toContain("Note virtuale din provocări");
+    expect(documentXml).toContain("10/10");
+    expect(documentXml).toContain("6/10");
+    expect(documentXml).toContain("5,00 lei");
     expect(documentXml).toContain("Reflecție personală");
     expect(documentXml).toContain("30,00 lei");
     expect(documentXml).toContain("Bilet la cinema");

@@ -29,3 +29,7 @@ Datele rămân implicit locale. Orice transmitere ulterioară trebuie să fie op
 ## Recomandări pentru interfață
 
 Interfața ar trebui să afișeze o singură întrebare pe ecran, opțiuni accesibile din tastatură și explicația după alegere. Culorile nu trebuie să fie singurul indicator de corectitudine. Pentru evaluare, nu se afișează recompense și nu se amestecă scorul cu soldul jocului.
+
+## Note virtuale și încurajarea familiei
+
+Întrebarea zilnică produce nota virtuală 10 pentru răspuns corect sau 6 după explicația unui răspuns greșit. Mini-jocul cu trei contexte produce nota 4 + 2 × numărul de răspunsuri corecte. Nota se fixează la încheierea misiunii. Nota 8–10 aduce 5 lei de la părinții virtuali, o singură dată pe zi; finalizarea oferă în continuare 3 lei indiferent de rezultat. Aceste note fictive și recompense sunt separate de evaluările de cunoștințe inițială/finală, care rămân fără recompense.
