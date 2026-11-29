@@ -64,7 +64,7 @@ async function completeSchool(page: Page, answerIndex = 0) {
   await school.locator(`[data-action="answer"][data-kind="school"][data-index="${answerIndex}"]`).click();
   await school.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
   await openMissions(page);
-  await expect(dialog(page).getByText('Lecție încheiată')).toBeVisible();
+  await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
 }
 
 async function buyFood(page: Page) {
@@ -110,11 +110,12 @@ test('episodul de cinci zile păstrează progresul și separă evaluarea finală
   await expect(firstSchool.locator('.answer-correct')).toHaveCount(1);
   await firstSchool.getByRole('button', { name: /Am înțeles · închei misiunea/ }).click();
   await openMissions(page);
-  await expect(dialog(page).getByText('Lecție încheiată')).toBeVisible();
+  await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
   await buyFood(page);
   await endDay(page);
 
-  await expect(dialog(page)).toHaveAccessibleName('Casa');
+  await expect(dialog(page)).toHaveAccessibleName('O nouă zi');
+  await expect(dialog(page).getByRole('heading', { name: /Marți · Ziua 2 din 5/ })).toBeVisible();
   await expect(page.getByText(/Săpt\. 1 · 2\/5/)).toBeVisible();
   await closeDialog(page);
   await expect(page.locator('.money-pill')).toContainText('273 lei');
@@ -308,6 +309,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await openMissionPlace(page, 'school');
   const school = dialog(page);
   await expect(school).toHaveAccessibleName('Provocarea ta');
+  await school.locator('.school-alternatives summary').click();
   await school.locator('[data-action="sort-start"]').click();
 
   const game = dialog(page);
@@ -335,7 +337,7 @@ test('mini-jocul explică alegerile și acordă recompensa școlară o singură 
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.locator('.money-pill')).toContainText('303 lei');
   await openMissions(page);
-  await expect(dialog(page).getByText('Lecție încheiată')).toBeVisible();
+  await expect(dialog(page).getByText('Misiunea este încheiată')).toBeVisible();
 
   // Exersarea testului clasic după mini-joc nu acordă încă 3 lei în aceeași zi.
   await dialog(page).locator('button.mission[data-place="school"]').click();

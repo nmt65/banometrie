@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { exportAssessment, postTest, preTest, scoreAssessment, transferTest } from '../src/assessment';
-import { days, getFlashMission, getQuestion, goals, places, seasons, subjects } from '../src/content';
+import { days, getDailySubject, getFlashMission, getQuestion, goals, places, seasons, subjects } from '../src/content';
 
 describe('conținutul săptămânii', () => {
   it('include cinci zile, toate materiile și locațiile funcționale', () => {
     expect(days).toHaveLength(5);
     expect(subjects).toEqual(['Matematică', 'Geografie', 'Istorie', 'Educație financiară', 'Siguranță online']);
     expect(places.map((place) => place.id)).toEqual(['home', 'school', 'market', 'clothes', 'bank', 'cinema']);
+  });
+
+  it('alege stabil toate cele cinci materii într-o săptămână, în ordine amestecată după aventură', () => {
+    const firstWeek = [1, 2, 3, 4, 5].map((day) => getDailySubject(day, 'aventura-luca'));
+    expect(firstWeek.every((subject) => subjects.includes(subject))).toBe(true);
+    expect(new Set(firstWeek)).toEqual(new Set(subjects));
+    expect([1, 2, 3, 4, 5].map((day) => getDailySubject(day, 'aventura-luca'))).toEqual(firstWeek);
+    expect(getDailySubject(6, 'aventura-luca')).toBe(firstWeek[0]);
+    expect(() => getDailySubject(0, 'aventura-luca')).toThrow(/pozitiv/i);
+    expect(() => getDailySubject(1.5, 'aventura-luca')).toThrow(/întreg/i);
   });
 
   it('folosește întrebări diferite pentru cele două niveluri', () => {
@@ -75,6 +85,19 @@ describe('conținutul săptămânii', () => {
     }
   });
 
+  it('oferă cel puțin zece întrebări distincte pe nivel pentru fiecare materie nefinanciară', () => {
+    const nonFinancial = subjects.filter((subject) => subject !== 'Educație financiară');
+    for (const grade of ['VII', 'XI']) {
+      for (const subject of nonFinancial) {
+        const cycle = Array.from({ length: 10 }, (_, index) => {
+          const sequenceDay = index + 1;
+          return getQuestion((index % 5) + 1, subject, grade, `banca-extinsă:${sequenceDay}`);
+        });
+        expect(new Set(cycle.map((question) => question.id)).size, `${subject}, ${grade}`).toBe(10);
+      }
+    }
+  });
+
   it('amestecă stabil opțiunile și remapează răspunsul corect fără a muta banca', () => {
     const legacyBefore = getQuestion(2, 'Matematică', 'VII');
     const expectedAnswer = legacyBefore.options[legacyBefore.correct];
@@ -82,15 +105,22 @@ describe('conținutul săptămânii', () => {
     const repeated = getQuestion(2, 'Matematică', 'VII', 'ordine-optiuni:2');
 
     expect(repeated).toEqual(keyed);
+    const answerById = new Map<string, string>();
     const optionOrders = new Set<string>();
-    for (let seed = 0; seed < 20; seed += 1) {
+    const ordersById = new Map<string, Set<string>>();
+    for (let seed = 0; seed < 80; seed += 1) {
       const selected = getQuestion(2, 'Matematică', 'VII', `optiuni-${seed}:2`);
-      const sourceDay = Number(selected.id.at(-1));
-      const source = getQuestion(sourceDay, 'Matematică', 'VII');
-      expect(selected.options[selected.correct]).toBe(source.options[source.correct]);
+      const answer = selected.options[selected.correct];
+      if (answerById.has(selected.id)) expect(answer).toBe(answerById.get(selected.id));
+      answerById.set(selected.id, answer);
       optionOrders.add(selected.options.join('|'));
+      const orders = ordersById.get(selected.id) ?? new Set<string>();
+      orders.add(selected.options.join('|'));
+      ordersById.set(selected.id, orders);
     }
-    expect(optionOrders.size).toBeGreaterThan(5);
+    expect(answerById.size).toBeGreaterThanOrEqual(10);
+    expect(optionOrders.size).toBeGreaterThan(10);
+    expect([...ordersById.values()].some((orders) => orders.size > 1)).toBe(true);
     expect(getQuestion(2, 'Matematică', 'VII')).toEqual(legacyBefore);
     expect(legacyBefore.options[legacyBefore.correct]).toBe(expectedAnswer);
   });

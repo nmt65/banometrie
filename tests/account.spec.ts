@@ -16,7 +16,7 @@ test('contul este opțional și formularul nu trimite date când câmpurile sunt
   await expect(dialog.locator('#account-password')).toHaveAttribute('type', 'password');
   const overflow = await dialog.evaluate(el => el.scrollWidth > el.clientWidth + 1);
   expect(overflow).toBe(false);
-  await dialog.locator('[data-action="close"]').click();
+  await dialog.getByRole('button', { name: 'Închide', exact: true }).click();
   await page.locator('[data-action="create"]').click();
   await expect(page.locator('#nickname')).toBeVisible();
 });

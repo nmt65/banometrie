@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {avatarMarkup} from "../src/avatars";
 import {
+  automaticTravelDuration,
   moveAlongStreet,
   routeBetween,
   TOWN_BUILDING_POLYGONS,
@@ -72,6 +73,12 @@ function samples(route: Point[], spacing = 0.2): Point[] {
 }
 
 describe("painted-town road geometry", () => {
+  it("keeps automatic walking readable while bounding the longest trip", () => {
+    expect(automaticTravelDuration(2200, false)).toBe(4000);
+    expect(automaticTravelDuration(500, false)).toBeGreaterThanOrEqual(1500);
+    expect(automaticTravelDuration(2200, true)).toBe(0);
+  });
+
   it("uses door thresholds measured in the uncropped 1672×941 source image", () => {
     expect(TOWN_PLACES).toEqual({
       school: px(836, 218),
@@ -175,6 +182,19 @@ describe("painted-town road geometry", () => {
         (history[index].y - history[index - 1].y) * stage.height / 100,
       )).toBeLessThanOrEqual(7.01);
     }
+  });
+
+  it.each([
+    ["up", {x: 0, y: -1}, (point: Point) => point.y < px(821, 616).y],
+    ["left", {x: -1, y: 0}, (point: Point) => point.x < px(821, 616).x],
+    ["right", {x: 1, y: 0}, (point: Point) => point.x > px(821, 616).x],
+    ["down", {x: 0, y: 1}, (point: Point) => point.y > px(821, 616).y],
+  ] as const)("leaves the central junction when moving %s", (_name, input, advanced) => {
+    const stage = {width: 1672, height: 941};
+    let point = px(821, 616);
+    for (let frame = 0; frame < 20; frame += 1) point = moveAlongStreet(point, input, 7, stage);
+    expect(advanced(point)).toBe(true);
+    expect(distanceToPaintedRoad(point)).toBeLessThanOrEqual(34);
   });
 });
 

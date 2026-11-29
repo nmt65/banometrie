@@ -102,6 +102,69 @@ const upper: Record<string, Question[]> = {
   ],
 };
 
+const extraSubjects: Record<Level, Record<string, Question[]>> = {
+  lower: {
+    'Matematică': [
+      q('m-l-6', 'Matematică', 'Pentru 8 brățări folosești câte 3 mărgele albastre. De câte mărgele ai nevoie?', ['11', '24', '32'], 1, 'Înmulțești numărul de brățări cu mărgelele pentru una: 8 × 3 = 24.'),
+      q('m-l-7', 'Matematică', 'Încasezi 45 lei la un târg și cheltuiești 18 lei pe materiale. Cât rămâne?', ['27 lei', '63 lei', '37 lei'], 0, 'Diferența dintre încasări și cheltuieli este 45 − 18 = 27 lei.'),
+      q('m-l-8', 'Matematică', 'Cinci felicitări costă împreună 30 lei. Cât costă una, dacă au același preț?', ['5 lei', '6 lei', '10 lei'], 1, 'Împarți totalul la numărul de felicitări: 30 ÷ 5 = 6 lei.'),
+      q('m-l-9', 'Matematică', 'Ai vândut 6 din 10 semne de carte. Ce fracție din stoc ai vândut?', ['6/10', '4/10', '10/6'], 0, 'Ai vândut 6 obiecte dintr-un total de 10, deci fracția este 6/10.'),
+      q('m-l-10', 'Matematică', 'Un caiet costă 8 lei. La trei caiete primești o reducere totală de 3 lei. Cât plătești?', ['21 lei', '24 lei', '27 lei'], 0, 'Trei caiete costă 3 × 8 = 24 lei, apoi scazi reducerea de 3 lei: 21 lei.'),
+    ],
+    'Geografie': [
+      q('g-l-6', 'Geografie', 'Un producător din Suceava livrează local pentru a reduce distanța. Care este avantajul cel mai direct?', ['Transport mai scurt', 'Dispariția anotimpurilor', 'Creșterea distanței'], 0, 'O piață apropiată poate însemna mai puțini kilometri, timp și cost de transport.'),
+      q('g-l-7', 'Geografie', 'Ce element al hărții te ajută să estimezi distanța până la un târg?', ['Legenda culorilor', 'Scara hărții', 'Titlul manualului'], 1, 'Scara transformă distanța măsurată pe hartă în distanță reală.'),
+      q('g-l-8', 'Geografie', 'O pensiune de munte depinde mult de peisaj și trasee. Activitatea ei este legată mai ales de…', ['turism', 'construcția de nave oceanice', 'extracția petrolului marin'], 0, 'Peisajul, traseele și patrimoniul local susțin activitățile turistice.'),
+      q('g-l-9', 'Geografie', 'De ce sunt porturile importante pentru comerț?', ['Leagă transportul pe apă de cel terestru', 'Oprresc toate schimburile', 'Înlocuiesc orice drum local'], 0, 'Porturile permit transferul mărfurilor între nave, trenuri și camioane.'),
+      q('g-l-10', 'Geografie', 'Ce resursă locală poate susține o mică afacere de mobilă, dacă este folosită responsabil?', ['Pădurile administrate durabil', 'Apa mării din orice județ', 'Nisipul deșertului'], 0, 'Lemnul din păduri gestionate responsabil poate susține producția fără a ignora refacerea resursei.'),
+    ],
+    'Istorie': [
+      q('i-l-6', 'Istorie', 'De ce au apărut monedele în schimburile comerciale?', ['Au ușurat compararea valorii și plata', 'Au eliminat toate meseriile', 'Au făcut drumurile inutile'], 0, 'Monedele au oferit o unitate de schimb mai ușor de folosit decât trocul.'),
+      q('i-l-7', 'Istorie', 'În orașele medievale, meșteșugarii aceleiași meserii se organizau adesea în…', ['bresle', 'legiuni', 'colonii spațiale'], 0, 'Breslele stabileau reguli de pregătire, calitate și practicare a meseriei.'),
+      q('i-l-8', 'Istorie', 'Ce rol aveau târgurile periodice?', ['Aduceau împreună vânzători și cumpărători', 'Interziceau schimbul de produse', 'Închideau drumurile comerciale'], 0, 'Târgurile concentrau schimburile și îi ajutau pe producători să găsească clienți.'),
+      q('i-l-9', 'Istorie', 'Cum a ajutat calea ferată comerțul în secolul al XIX-lea?', ['A transportat mai rapid oameni și mărfuri', 'A redus viteza tuturor livrărilor', 'A înlocuit moneda'], 0, 'Trenurile au legat piețe îndepărtate și au redus timpul transportului.'),
+      q('i-l-10', 'Istorie', 'O cooperativă îi ajuta pe micii producători să…', ['colaboreze la cumpărare și vânzare', 'ascundă toate prețurile', 'renunțe la orice client'], 0, 'Cooperarea putea reduce costuri și îmbunătăți accesul comun la piață.'),
+    ],
+    'Siguranță online': [
+      q('s-l-6', 'Siguranță online', 'Un cumpărător necunoscut cere codul primit prin SMS ca să „confirme plata”. Ce faci?', ['Îi trimiți codul', 'Nu îl trimiți și verifici plata în aplicația oficială', 'Publici codul'], 1, 'Codurile de autentificare sunt secrete; plata se verifică doar în canalul oficial.'),
+      q('s-l-7', 'Siguranță online', 'Scanezi un cod QR de pe un afiș pentru o reducere. Ce verifici înainte?', ['Adresa site-ului deschis', 'Doar culoarea codului', 'Numărul de litere din reclamă'], 0, 'Un cod QR poate ascunde destinația, de aceea verifici domeniul înainte de a introduce date.'),
+      q('s-l-8', 'Siguranță online', 'Ce fotografie este mai sigură într-un anunț de vânzare?', ['Produsul, fără adresă sau acte în cadru', 'Produsul lângă buletin', 'Produsul cu parola scrisă alături'], 0, 'Fotografia trebuie să arate produsul fără date personale sau documente sensibile.'),
+      q('s-l-9', 'Siguranță online', 'De ce actualizezi aplicația prin magazinul oficial?', ['Primești și remedieri de securitate', 'Orice actualizare cere parola altcuiva', 'Telefonul devine public'], 0, 'Actualizările oficiale repară adesea vulnerabilități și evită fișierele modificate.'),
+      q('s-l-10', 'Siguranță online', 'Care metodă este mai sigură când plătești unui magazin cunoscut?', ['Pagina oficială cu plată protejată', 'Un link scurt primit de la un străin', 'Trimiterea PIN-ului în chat'], 0, 'Folosești canalul oficial și nu comunici niciodată PIN-ul sau codurile secrete.'),
+    ],
+  },
+  upper: {
+    'Matematică': [
+      q('m-u-6', 'Matematică', 'Costul unei brățări este 12 lei, iar prețul 20 lei. Care este profitul pentru 15 brățări vândute?', ['120 lei', '180 lei', '300 lei'], 0, 'Profitul unitar este 20 − 12 = 8 lei, iar 15 × 8 = 120 lei.'),
+      q('m-u-7', 'Matematică', 'Vânzările cresc de la 200 la 250 de unități. Care este creșterea procentuală?', ['20%', '25%', '50%'], 1, 'Creșterea este 50, iar 50 ÷ 200 = 25%.'),
+      q('m-u-8', 'Matematică', 'Un cost fix de 600 lei se împarte egal la 40 de produse. Ce cost fix revine unui produs?', ['15 lei', '24 lei', '40 lei'], 0, 'Împarți costul fix la producție: 600 ÷ 40 = 15 lei pe produs.'),
+      q('m-u-9', 'Matematică', 'Din 120 de comenzi, 6 sunt returnate. Care este rata retururilor?', ['2%', '5%', '20%'], 1, '6 ÷ 120 = 0,05, adică 5%.'),
+      q('m-u-10', 'Matematică', 'Investești 800 lei și obții un profit de 160 lei. Care este randamentul raportat la suma investită?', ['16%', '20%', '80%'], 1, '160 ÷ 800 = 0,20, deci randamentul este 20%.'),
+    ],
+    'Geografie': [
+      q('g-u-6', 'Geografie', 'De ce amplasarea lângă o autostradă poate conta pentru un depozit?', ['Reduce timpul de acces la rețeaua de transport', 'Elimină toate costurile', 'Schimbă fusul orar'], 0, 'Accesul rapid la rute majore poate scurta livrarea și reduce costurile logistice.'),
+      q('g-u-7', 'Geografie', 'O regiune cu populație tânără și numeroasă poate oferi unei firme mai ales…', ['forță de muncă și consumatori', 'lipsa totală a cererii', 'un climat identic anual'], 0, 'Structura populației influențează atât piața muncii, cât și cererea locală.'),
+      q('g-u-8', 'Geografie', 'Care rută este mai potrivită pentru mărfuri voluminoase, neurgente, între două porturi?', ['Transportul maritim', 'Curieratul aerian individual', 'Transportul exclusiv pietonal'], 0, 'Transportul maritim are capacitate mare și cost unitar redus, dar este mai lent.'),
+      q('g-u-9', 'Geografie', 'De ce diversifică o companie sursele de materii prime din mai multe regiuni?', ['Reduce riscul unei întreruperi locale', 'Garantează preț zero', 'Elimină nevoia de transport'], 0, 'Furnizorii din regiuni diferite reduc dependența de un singur eveniment local.'),
+      q('g-u-10', 'Geografie', 'Un oraș universitar atrage firme de tehnologie în principal prin…', ['accesul la competențe și cercetare', 'absența totală a internetului', 'distanța față de orice transport'], 0, 'Universitățile pot concentra competențe, idei și parteneriate utile inovării.'),
+    ],
+    'Istorie': [
+      q('i-u-6', 'Istorie', 'Ce schimbare economică a accelerat producția în Revoluția Industrială?', ['Mecanizarea fabricilor', 'Renunțarea la orice invenție', 'Închiderea tuturor piețelor'], 0, 'Mașinile și energia mecanică au crescut capacitatea și ritmul producției.'),
+      q('i-u-7', 'Istorie', 'Marea Criză Economică începută în 1929 a arătat riscul…', ['prăbușirii piețelor și al șomajului în masă', 'unei recolte locale exclusiv', 'dispariției definitive a monedei'], 0, 'Criza financiară s-a transmis în economie, reducând producția și locurile de muncă.'),
+      q('i-u-8', 'Istorie', 'Planul Marshall a urmărit după al Doilea Război Mondial…', ['reconstrucția economică a Europei occidentale', 'revenirea la troc', 'desființarea industriei europene'], 0, 'Ajutorul american a sprijinit reconstrucția și relansarea economică.'),
+      q('i-u-9', 'Istorie', 'Apariția societăților pe acțiuni a permis…', ['adunarea capitalului de la mai mulți investitori', 'eliminarea oricărui risc', 'interzicerea comerțului maritim'], 0, 'Mai mulți investitori puteau finanța proiecte mai mari împărțind proprietatea și riscul.'),
+      q('i-u-10', 'Istorie', 'De ce este utilă compararea reclamelor istorice cu registre de prețuri?', ['Verifică mesajul comercial printr-o altă sursă', 'Dovedește că orice reclamă este exactă', 'Elimină nevoia de context'], 0, 'Sursele diferite permit verificarea critică a prețurilor, publicului și promisiunilor.'),
+    ],
+    'Siguranță online': [
+      q('s-u-6', 'Siguranță online', 'Un site are HTTPS, dar oferta pare imposibilă. Ce concluzie este corectă?', ['HTTPS protejează conexiunea, nu garantează comerciantul', 'HTTPS garantează orice ofertă', 'Poți trimite PIN-ul fără verificare'], 0, 'Criptarea conexiunii nu confirmă singură identitatea sau seriozitatea vânzătorului.'),
+      q('s-u-7', 'Siguranță online', 'Primești o factură cu un cont bancar schimbat brusc. Ce faci înainte de plată?', ['Confirmi schimbarea printr-un canal cunoscut', 'Plătești imediat din link', 'Răspunzi cu parola contului'], 0, 'Frauda prin facturi schimbă datele de plată; confirmarea separată previne transferul greșit.'),
+      q('s-u-8', 'Siguranță online', 'Ce semn indică o posibilă fraudă de tip impersonare a directorului?', ['Urgență neobișnuită și cerere secretă de transfer', 'O ședință planificată în calendar', 'O adresă internă verificată prin apel'], 0, 'Presiunea, secretul și schimbarea procedurii sunt semnale care cer verificare independentă.'),
+      q('s-u-9', 'Siguranță online', 'O aplicație de facturare cere acces la toate fotografiile și contacte. Care este reacția potrivită?', ['Acordi doar permisiunile necesare funcției', 'Accepți automat orice acces', 'Publici lista de contacte'], 0, 'Principiul accesului minim limitează datele expuse dacă aplicația este compromisă.'),
+      q('s-u-10', 'Siguranță online', 'De ce păstrezi copii de siguranță separate pentru documentele afacerii?', ['Poți recupera datele după defect sau atac ransomware', 'Fișierele devin automat publice', 'Nu mai ai nevoie de parole'], 0, 'Copiile verificate și separate permit recuperarea după pierdere, eroare sau atac.'),
+    ],
+  },
+};
+
 const extraFinancial: Record<Level, Question[]> = {
   lower: [
     q('f-l-1a', subjects[3], 'Vinzi 6 semne de carte cu 5 lei bucata. Materialele au costat 12 lei. Care este profitul?', ['18 lei', '30 lei', '42 lei'], 0, 'Incasarile sunt 30 lei, iar profitul este 30 minus 12, adica 18 lei.'),
@@ -150,11 +213,24 @@ function stableIndex(key: string, length: number) {
   return (hash >>> 0) % length;
 }
 
+export function getDailySubject(day: number, seed: string): string {
+  if (!Number.isInteger(day) || day < 1) {
+    throw new RangeError('Ziua trebuie să fie un număr întreg pozitiv.');
+  }
+  const ordered = subjects
+    .map((subject) => ({
+      subject,
+      score: stableIndex(`materie|${seed}|${subject}`, 0x7fffffff),
+    }))
+    .sort((a, b) => a.score - b.score || a.subject.localeCompare(b.subject));
+  return ordered[(day - 1) % ordered.length].subject;
+}
+
 function questionPool(level: Level, subject: string) {
   const bank = level === 'lower' ? lower : upper;
   return subject === subjects[3]
     ? [...bank[subject], ...extraFinancial[level]]
-    : [...bank[subject]];
+    : [...bank[subject], ...(extraSubjects[level][subject] ?? [])];
 }
 
 function keyedQuestion(

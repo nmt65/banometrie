@@ -8,7 +8,7 @@ Episodul exersează planificarea unui buget, diferența dintre nevoi și dorinț
 
 Fiecare dintre cele cinci zile leagă o întrebare școlară, o sarcină și o alegere financiară de o situație din poveste. Întrebările există în două trepte: clasele V–VIII folosesc calcule și concepte directe, iar clasele IX–XII adaugă procente, costuri, risc și interpretarea critică a surselor. Un răspuns greșit trebuie urmat în interfață de explicație și de posibilitatea de a încerca din nou; nu blochează povestea.
 
-`getQuestion(day, subject, grade)` este determinist. Astfel, aceeași zi, materie și clasă produc aceeași întrebare, iar progresul poate fi testat și reluat fără rezultate aleatorii greu de explicat.
+Școala are 110 întrebări pentru două niveluri: clasele V–VIII și IX–XII. O aventură nouă primește o cheie aleatorie, păstrată local. Aceasta amestecă întrebările, opțiunile de răspuns și ordinea celor cinci materii sugerate pe zile. În aceeași aventură, întrebarea și materia aleasă pentru ziua curentă rămân stabile la revenire sau reîncărcare. Cele cinci materii apar fiecare o dată în prima săptămână; alegerea altei materii rămâne disponibilă sub opțiunile suplimentare.
 
 ## Evaluare separată
 

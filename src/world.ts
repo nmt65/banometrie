@@ -12,7 +12,8 @@ export type WorldOptions = {
 // character's feet on the cobbles instead of allowing shortcuts through the
 // fountain beds and building forecourts.
 const INTERACT_RADIUS = 22;
-const MOVE_SPEED_PX = 118;
+const MOVE_SPEED_PX = 90;
+const AUTO_TRAVEL_SPEED_PX = 300;
 const WALK_FRAME_MS = 125;
 const WALK_FRAME_WIDTH = 418;
 const WALK_FRAME_HEIGHT = 627;
@@ -176,6 +177,11 @@ const edges: Array<[string, string]> = [
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value));
+
+export function automaticTravelDuration(routeLengthPixels: number, reducedMotion: boolean) {
+  if (reducedMotion || routeLengthPixels <= 0) return 0;
+  return clamp(routeLengthPixels / AUTO_TRAVEL_SPEED_PX * 1000, 700, 4000);
+}
 
 function projectionOnSegment(point: Point, a: Point, b: Point): Point {
   const dx = b.x - a.x;
@@ -586,7 +592,7 @@ export function mountWorld(root: HTMLElement, options: WorldOptions): () => void
     const constrained = constrainedPoint(target);
     const route = routeBetween(position, constrained);
     const routeLength = route.slice(1).reduce((sum, point, index) => sum + renderDistance(route[index], point), 0);
-    const travelTime = options.reducedMotion ? 0 : duration ?? clamp(routeLength / MOVE_SPEED_PX * 1000, 180, 8000);
+    const travelTime = duration ?? automaticTravelDuration(routeLength, options.reducedMotion);
     animateRoute(route, travelTime, finished);
   };
 

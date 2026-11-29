@@ -1,0 +1,59 @@
+/* Enlarge the controls and reading surfaces on laptops without zooming the
+   town coordinate system or changing the browser's own zoom preference. */
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  :root { --game-hud-height:108px; --desktop-rail:clamp(440px,44vw,660px); }
+  .android-hud { top:15px; left:22px; right:116px; height:78px; }
+  .android-profile,.android-values { zoom:1.5; }
+  .android-quest { zoom:1.5; top:19px; left:84px; max-width:min(230px,22vw); }
+  .android-menu { zoom:1.5; top:12px; right:15px; }
+  .android-controls #joystick { width:108px; height:108px; }
+  .android-actions #interact-nearby { width:90px; height:90px; }
+  .android-controls { bottom:24px; }
+  .flash-mission { font-size:16px; max-width:250px; bottom:24px; left:160px; padding:12px 16px; }
+  .world-hotspot { font-size:18px; padding:12px 18px; }
+
+  body:has(.android-game) .dialog.dialog.dialog:not(.place-dialog) {
+    zoom:1.5;
+    width:min(720px,calc((var(--app-width,100vw) - 48px)/1.5));
+    height:auto;
+    max-height:calc((var(--app-height,100dvh) - 36px)/1.5);
+  }
+  body:has(.android-game) .dialog.dialog.dialog:has(.lesson-detail) {
+    width:min(620px,calc((var(--app-width,100vw) - 48px)/1.5));
+  }
+  body:has(.android-game) .dialog.dialog.dialog:has(.business-experience) {
+    width:min(820px,calc((var(--app-width,100vw) - 48px)/1.5));
+  }
+  body:has(.android-game) .place-dialog .place-layout {
+    grid-template-columns:minmax(0,1fr) var(--desktop-rail);
+  }
+  body:has(.android-game) .place-dialog .dialog-header {
+    zoom:1.5;
+    top:8px; right:8px;
+    width:calc((var(--desktop-rail) - 24px)/1.5);
+    min-height:68px; padding:12px 14px;
+  }
+  body:has(.android-game) .place-dialog .dialog-header h2 { font-size:24px; }
+  body:has(.android-game) .place-dialog .place-layout>.dialog-content {
+    zoom:1.5;
+    height:calc(var(--app-height,100dvh)/1.5);
+    max-height:calc(var(--app-height,100dvh)/1.5);
+    padding:106px 16px 20px;
+  }
+  body:has(.android-game) .place-dialog .speech-bubble { padding:20px; }
+  body:has(.android-game) .place-dialog .speech-bubble>strong { font-size:29px; }
+  body:has(.android-game) .place-dialog .speech-bubble>small { font-size:15px; }
+  body:has(.android-game) .place-dialog .speech-bubble .voice-transcript {
+    font-size:19px; line-height:1.45; max-height:220px; overflow-y:auto;
+  }
+  .title-actions>.btn { font-size:24px; min-height:72px; }
+  .title-actions>div .btn { font-size:17px; min-height:54px; }
+  .painted-creator .creator-form { font-size:17px; }
+  .painted-creator .creator-form label { font-size:16px; }
+  .painted-creator .creator-form input,.painted-creator .creator-form select { font-size:18px; min-height:50px; }
+  .painted-creator .creator-form>.primary { font-size:20px; min-height:64px; }
+}
+@media (min-width:1024px) and (max-width:1200px) and (hover:hover) and (pointer:fine) {
+  .android-quest { max-width:44px; padding:8px; justify-content:center; }
+  .android-quest>span { display:none; }
+}

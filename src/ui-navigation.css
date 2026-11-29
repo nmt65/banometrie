@@ -1,0 +1,26 @@
+html,body { background-color:#8d623f; }
+html:has(.android-game),body:has(.android-game) { height:100%; min-height:100%; margin:0; padding:0; background:#8d623f; }
+body:has(.android-game) #app { position:fixed; inset:0; width:100%; height:var(--app-height,100dvh); }
+body:has(.android-game) .android-game { width:100%; height:var(--app-height,100dvh); }
+body:has(.android-game) .modal-backdrop { width:100%; height:var(--app-height,100dvh); }
+@supports (-webkit-touch-callout:none) {
+  body:has(.android-game) { position:fixed; inset:0; overflow:hidden; }
+}
+.dialog { position:relative; }
+.dialog .lesson-launch { min-height:44px; padding:6px 0; margin-bottom:12px!important; font-size:12px; }
+.dialog.has-more-content::after {
+  content:'Mai jos sunt opțiuni · derulează ↓';
+  position:absolute; z-index:12; bottom:0;
+  box-sizing:border-box;
+  left:var(--scroll-hint-left,0); width:var(--scroll-hint-width,100%);
+  padding:17px 12px 7px;
+  background:linear-gradient(transparent,#fff4da 42%);
+  color:#694837; font-size:12px; font-weight:700; text-align:center;
+  pointer-events:none;
+}
+@media (max-height:340px) and (orientation:landscape) {
+  body:has(.android-game) .dialog:not(.place-dialog) .dialog-header { min-height:60px; padding:8px 16px; }
+  body:has(.android-game) .dialog:not(.place-dialog) .dialog-header h2 { font-size:23px; }
+  body:has(.android-game) .dialog:not(.place-dialog) .dialog-content { padding-top:14px; }
+  .dialog.has-more-content::after { padding-top:12px; font-size:11px; }
+}

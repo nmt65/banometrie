@@ -44,6 +44,19 @@ function finishStory(state: GameState) {
 }
 
 describe("vertical slice: prima zi", () => {
+  it("încheie prima zi fără ajutor acasă sau atelier și păstrează salvarea validă", () => {
+    let state = act(createGame(profile), { type: "start" });
+    expect(getDayRequirements(state).map((task) => task.id)).toEqual(["school", "food"]);
+    state = act(state, { type: "school" });
+    state = act(state, { type: "food", option: "budget" });
+    expect(getDayRequirements(state)).toEqual([]);
+    expect(state.claimed).not.toContain("chore:1");
+    expect(state.businessRuns).toEqual([]);
+    state = act(state, { type: "endDay" });
+    expect(state.day).toBe(2);
+    expect(validateSave(state)).not.toBeNull();
+  });
+
   it("pornește bugetul fictiv și protejează necesitățile și rezerva", () => {
     let state = createGame(profile);
     expect(state).toMatchObject({

@@ -1,6 +1,6 @@
 # Verificare — 29 noiembrie 2026
 
-- 137 teste unitare trecute: motor, salvare, întrebări, conturi, voce, geometrie și export Word.
+- 149 teste unitare trecute: motor, salvare, întrebări, conturi, voce, geometrie, meniuri și export Word.
 - TypeScript verificat. Build de producție verificat.
 - Parcurgere independentă în browser, prin interfață, luni–vineri: personaj nou, buget, ajutor zilnic, școală, hrană, depozit de 20 lei, scadență, urgență, raport de vineri și descărcare Word. Zero erori JavaScript; un raport creat. Scriptul QA local a păstrat înregistrarea în outputs/parcurgere.
 - Verificări vizuale: NPC frontal, text în bulă, provocări și lecții în popupuri separate; avatar complet la probă; nuanța ținutei în cadrele de mers.
@@ -20,3 +20,9 @@ Autoplay verificat în Chromium și WebKit: trei selecții de avatare masculine 
 Publicarea rămâne manuală: doar sursa se trimite în main. Nu se pornește workflow și nu se publică o versiune nouă a site-ului automat.
 
 Audit de coliziune pentru telefon/tabletă: 667×280, 740×280, 844×280, 852×300, 1024×768 și 1180×820. Zero intersecții între profil, obiectiv, zi, bani, meniu, joystick și interacțiune. Dialogurile NPC, lecțiile și provocările au fost verificate separat; comenzile vizibile au minimum 44 px. Testul depozitului a fost repetat pe build-ul final și a trecut.
+
+Simplificarea parcurgerii: pauza are trei acțiuni, jurnalul grupează instrumentele, iar ziua nouă are confirmare proprie și primul pas. Atelierul și ajutorul acasă sunt opționale. Regresia primei zile verifică trecerea fără niciuna dintre ele. Școala afișează întâi întrebarea, cu materiile/mini-jocul într-o secțiune suplimentară. Banca are 110 întrebări; răspunsurile și materiile zilnice au ordine aleatorie stabilă pe aventură.
+
+Interfața de laptop cu mouse este mărită automat la 150%; geometria orașului rămâne în coordonatele imaginii. iOS folosește fundal continuu și dimensiunile vizibile ale browserului. Mersul este 90 px/s manual; drumurile automate folosesc 300 px/s și 0,7–4 secunde. Misiunea fulger nu mai reia o întârziere de 8 secunde la fiecare închidere de dialog, iar întrebările sale funcționează și după prima săptămână.
+
+Ultima verificare integrată: 149 teste unitare și toate cele 9 scenarii de browser au trecut. Parcurgere completă suplimentară pe laptop 1366×768 cu interfața de 150%, inclusiv opțiuni, depozit, rezervă, școală, hrană, urgență, raport, test final și descărcare Word: cinci zile, un raport, zero erori JavaScript. Verificarea comenzilor la 1024×600, 1280×720, 1366×768, 1536×864 și 1920×1080 nu a găsit intersecții sau butoane ieșite din ecran.
